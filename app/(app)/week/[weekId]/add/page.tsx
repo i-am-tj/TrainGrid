@@ -14,7 +14,8 @@ import { pageMetadata } from "@/lib/page-metadata";
  * The routines this member can schedule, and the one the link asked for if it
  * is among them. Cached for the request, so the tab title and the heading
  * agree (a deleted or someone else's routine is "Add session" in both) from
- * one lookup.
+ * one lookup. Only called for a real week: /week/current redirects and an
+ * impossible week 404s without touching the routines.
  */
 const routineChoice = cache(async (routine: string | undefined, template: string | undefined) => {
   const { db, userId } = await memberData();
@@ -27,11 +28,16 @@ const routineChoice = cache(async (routine: string | undefined, template: string
 
 /** "Schedule routine" when opened with a routine to schedule, like the heading. */
 export async function generateMetadata({
+  params,
   searchParams,
 }: {
+  params: Promise<{ weekId: string }>;
   searchParams: Promise<{ routine?: string; template?: string }>;
 }) {
+  const { weekId } = await params;
   const query = await searchParams;
+  // The page redirects or 404s for these, so their title is never shown.
+  if (!isRealWeekId(weekId)) return pageMetadata("Add session");
   if (!query.routine && !query.template) return pageMetadata("Add session");
   const { initialRoutineId } = await routineChoice(query.routine, query.template);
   return pageMetadata(initialRoutineId ? "Schedule routine" : "Add session");
@@ -51,10 +57,10 @@ export default async function AddSessionPage({
     untimed?: string;
   }>;
 }) {
+  // Signs in (or redirects to /login) before anything else.
+  await memberData();
   const { weekId: rawWeekId } = await params;
   const query = await searchParams;
-  // Signs in (or redirects) before anything else, through memberData().
-  const { routines, initialRoutineId } = await routineChoice(query.routine, query.template);
   const today = await getRequestToday();
 
   if (rawWeekId === "current") {
@@ -67,6 +73,8 @@ export default async function AddSessionPage({
     redirect(`/week/${today.weekId}/add${suffix}`);
   }
   if (!isRealWeekId(rawWeekId)) notFound();
+
+  const { routines, initialRoutineId } = await routineChoice(query.routine, query.template);
 
   const dayNum = Number(query.day);
   const day: IsoDay =
