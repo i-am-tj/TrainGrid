@@ -123,6 +123,21 @@ In Google Cloud Console (APIs & Services):
 The Google client secret lives only in the Supabase dashboard. It never goes into the repository
 or Vercel.
 
+#### Google branding
+
+Until Google verifies the branding, its sign-in screen shows the Supabase project address
+instead of TrainGrid's name and logo. To get it verified:
+
+1. Google Auth Platform → **Branding**: home page `https://train-grid.vercel.app`, privacy policy
+   `/privacy`, terms `/terms`, and authorized domains `train-grid.vercel.app` and
+   `<project-ref>.supabase.co`.
+2. Prove ownership of the home page in Google Search Console, as the URL-prefix property
+   `https://train-grid.vercel.app/` with the HTML tag method. The token is the
+   `verification.google` value in `app/layout.tsx`'s metadata, which renders the
+   `google-site-verification` meta tag on every page. Keep it: removing it un-verifies the site.
+3. After the deploy, press **Verify** in Search Console. Wait 24 hours, then choose **Verify
+   branding** in Google Auth Platform again.
+
 ### GitHub OAuth App
 
 In GitHub → Settings → Developer settings → OAuth Apps → New OAuth App:

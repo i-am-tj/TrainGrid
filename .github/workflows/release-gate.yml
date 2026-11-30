@@ -1,0 +1,96 @@
+# Posts the `release/production-schema` commit status on every pull request to
+# main (docs/RELEASING.md#changes-that-need-a-migration).
+#
+# A PR that changes no migration and no schema manifest passes here. A PR that
+# does gets "pending" until the owner checks production from their terminal
+# (`npm run release:gate -- <PR>`), which posts the result on the same commit.
+# Automatic success needs a complete file list for the exact commit being
+# marked. Anything less stays pending.
+#
+# pull_request_target runs this file as it is on main, with a token that can
+# write commit statuses. It must never check out or run the PR's code: it only
+# lists the PR's changed file names through the API. No production secret is
+# available here or needed. lib/release/gate.test.ts runs this script with a
+# stand-in `gh`.
+name: Release gate
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  pull-requests: read
+  statuses: write
+
+concurrency:
+  group: release-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  schema:
+    name: Production schema gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Mark whether production must be checked first
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          CONTEXT: release/production-schema
+        run: |
+          set -euo pipefail
+          tab=$'\t'
+          files="${RUNNER_TEMP}/release-gate-files.tsv"
+
+          # The PR's head commit and changed-file count, as one "sha<TAB>count" line.
+          pr_state() { gh api "repos/${REPO}/pulls/${PR}" --jq '[.head.sha, .changed_files] | @tsv'; }
+
+          before="$(pr_state)"
+          if [ "${before%%"${tab}"*}" != "${SHA}" ]; then
+            echo "The PR has moved on from ${SHA}; the run for the newer push marks its own commit."
+            exit 0
+          fi
+          # One record per changed file: its path and, for a rename, its old path.
+          gh api --paginate "repos/${REPO}/pulls/${PR}/files?per_page=100" \
+            --jq '.[] | [.filename, (.previous_filename // "")] | @tsv' > "${files}"
+          after="$(pr_state)"
+          if [ "${after%%"${tab}"*}" != "${SHA}" ]; then
+            echo "The PR moved while its files were listed; the run for the newer push marks its own commit."
+            exit 0
+          fi
+
+          # awk reads the whole file: no pipe that can close early and fail the test.
+          counts="$(awk -F'\t' '
+            function schema(path) { return index(path, "supabase/migrations/") == 1 || path == "lib/release/schema-manifest.json" }
+            { listed++; if (schema($1) || schema($2)) hit = 1 }
+            END { printf "%d\t%d\n", listed, hit }
+          ' "${files}")"
+          listed="${counts%%"${tab}"*}"
+          schema_change="${counts##*"${tab}"}"
+          expected="${after##*"${tab}"}"
+
+          if [ "${schema_change}" = "1" ]; then
+            state=pending
+            description="Schema change: apply its migration, then run npm run release:gate -- ${PR}"
+          elif [ "${listed}" != "${expected}" ] || [ "${before##*"${tab}"}" != "${expected}" ]; then
+            state=pending
+            description="Could not list every changed file (${listed} of ${expected}); run npm run release:gate -- ${PR}"
+          else
+            state=success
+            description="No migration or schema manifest change"
+          fi
+
+          if [ "${state}" = "pending" ]; then
+            # Keep a result the owner already posted on this exact commit.
+            existing="$(gh api "repos/${REPO}/commits/${SHA}/statuses" --jq "[.[] | select(.context == \"${CONTEXT}\")][0].state // \"\"")"
+            if [ -n "${existing}" ]; then
+              echo "${CONTEXT} is already ${existing} on ${SHA}."
+              exit 0
+            fi
+          fi
+          gh api --method POST "repos/${REPO}/statuses/${SHA}" --silent \
+            -f state="${state}" -f context="${CONTEXT}" -f description="${description}"
+          echo "${CONTEXT}: ${state} (${description})"

@@ -49,6 +49,11 @@ export const metadata: Metadata = {
     images: [{ url: "/marketing/og-preview.png", width: 1200, height: 630, alt: "TrainGrid: an example training week beside a workout being logged on a phone" }],
   },
   twitter: { card: "summary_large_image", images: ["/marketing/og-preview.png"] },
+  // Proves to Google Search Console that the owner controls train-grid.vercel.app,
+  // which Google's OAuth brand verification requires before it shows the
+  // TrainGrid name and logo at sign-in. A public token; removing it un-verifies
+  // the site (docs/SUPABASE_SETUP.md, Google branding).
+  verification: { google: "OUBsiPCMJIk1sirHYgG84DPXFKVooKt3Xy6GmvJsDFk" },
 };
 
 export const viewport: Viewport = {
