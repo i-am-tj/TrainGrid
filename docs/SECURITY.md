@@ -150,10 +150,11 @@ request bodies or user ids. When `TRAINGRID_ALERT_WEBHOOK_URL` is an `https` Sla
 webhook, the same line is posted there, at most once per distinct error per 10 minutes per server
 instance (`lib/observability/alerts.ts`).
 
-For uptime, point a monitor (for example UptimeRobot's free plan) at `/api/health`: it answers
+For uptime, point a monitor (for example UptimeRobot's free plan) at `/api/health?ready`: it answers
 `200 {"supabase":"ok","schema":"ok"}` when the app can reach Supabase and its database has every
-table, column, function and migration this build needs, and `503` when Supabase is unreachable or
-the schema is `"behind"` (a migration was not applied). The migration history comes from
+table, column, function and migration this build needs. It answers `503` when Supabase is unreachable,
+the schema is `"behind"` (a migration was not applied), or the schema is `"unknown"` (it could not
+be checked). Plain `/api/health` is a liveness check: it answers `200` for an `"unknown"` schema. The migration history comes from
 `release_applied_migrations()`, which only the secret key can call. It reveals nothing else: not which part of the schema is
 missing (`npm run release:check` says that, for the owner, with the secret key). The schema is read
 at most once per server instance every five minutes.

@@ -11,6 +11,14 @@ and the test jobs use the fixed development keys of a local Supabase stack start
 | `database` | Fresh local stack, exact schema manifest, pgTAP and authenticated integration tests. |
 | `e2e` | Production build, Chromium E2E with `E2E_SERVER=build`, component UI suite and production accessibility/performance audit. The E2E suite retries a failure once. A failing job uploads the available Playwright results and UI audit evidence. |
 
+[`.github/workflows/release-gate.yml`](../.github/workflows/release-gate.yml) posts the
+`release/production-schema` commit status on every pull request to `main`. It passes a PR that
+changes no migration and no schema manifest, and leaves any other PR `pending` until the owner
+checks production with `npm run release:gate`
+([RELEASING.md](RELEASING.md#the-production-schema-gate)). It runs as `pull_request_target`
+from `main`'s copy of the file. Its token can write commit statuses, so it only lists the PR's
+changed file names and never checks out the PR.
+
 [`scripts/ci-supabase-env.sh`](../scripts/ci-supabase-env.sh) reads the local stack's URL,
 publishable key and secret key from `supabase status` and hands them to the later steps. It
 refuses any URL that is not `127.0.0.1` or `localhost`.
