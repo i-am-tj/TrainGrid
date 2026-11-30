@@ -5,20 +5,25 @@
  *     npm run release:gate -- <PR number>
  *   ... npm run release:gate -- <PR number> --no-status   check only, post nothing
  *
- * Run by the owner, after `npx supabase db push --remote` and before merging.
- * It reads the schema manifest of the PR's current head commit (as data,
- * through Git; none of the PR's code runs), reads production's schema and
+ * Run by the owner, after `npx supabase db push --remote` and before merging,
+ * from a separate checkout of `main`, never from the PR's branch: this code
+ * receives the production secret key (docs/RELEASING.md, step 4). It refuses
+ * to run unless HEAD is `origin/main` with no tracked file changed, and unless
+ * the URL is the pinned production project (lib/release/production.ts).
+ *
+ * It reads the schema manifest of the PR's current head commit as data,
+ * through Git, so none of the PR's code runs. It reads production's schema and
  * migration history, and posts the `release/production-schema` commit status
  * on that exact commit with `gh`. Exits 1, and posts a failure, when
  * production lacks anything the commit needs or could not be read.
  *
  * The secret key is taken from the environment only, never from .env.local,
- * and is sent nowhere but the project it belongs to.
+ * and is sent nowhere but the production project.
  */
 import { execFileSync } from "node:child_process";
-import { GATE_CONTEXT, gateDecision } from "../lib/release/gate";
+import { GATE_CONTEXT, gateDecision, untrustedCheckoutReason } from "../lib/release/gate";
+import { PRODUCTION_SUPABASE_URL, isProductionSupabaseUrl } from "../lib/release/production";
 import { fetchSchemaShape, type SchemaShape } from "../lib/release/schema";
-import { isLocalSupabaseOrigin } from "../lib/supabase/local-origin";
 
 const MANIFEST = "lib/release/schema-manifest.json";
 
@@ -34,8 +39,10 @@ async function main() {
   if (!url || !secretKey) {
     fail("Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY for the production project in this command.");
   }
-  if (isLocalSupabaseOrigin(url)) fail("The gate checks production; this URL is the local stack.");
-  if (!URL.canParse(url) || new URL(url).protocol !== "https:") fail("The project URL must be https.");
+  if (!isProductionSupabaseUrl(url)) {
+    fail(`The gate checks production only: NEXT_PUBLIC_SUPABASE_URL must be ${PRODUCTION_SUPABASE_URL}.`);
+  }
+  assertTrustedCheckout();
 
   const view = JSON.parse(run("gh", ["pr", "view", pr, "--json", "headRefOid,state,baseRefName"])) as {
     headRefOid: string;
@@ -86,6 +93,25 @@ async function main() {
     console.log("Nothing posted (--no-status).");
   }
   if (decision.state !== "success") process.exit(1);
+}
+
+/** Before the key is sent anywhere: this must be a clean checkout of origin/main. */
+function assertTrustedCheckout() {
+  run("git", ["fetch", "--quiet", "origin", "main"]);
+  const reason = untrustedCheckoutReason({
+    head: run("git", ["rev-parse", "HEAD"]).trim(),
+    main: run("git", ["rev-parse", "FETCH_HEAD"]).trim(),
+    changedFiles: run("git", ["status", "--porcelain", "--untracked-files=no"])
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => line.slice(3)),
+  });
+  if (reason) {
+    fail(
+      `${reason}\nRun the gate from the release worktree at origin/main, never the PR's branch ` +
+        "(docs/RELEASING.md, step 4).",
+    );
+  }
 }
 
 function run(command: string, commandArgs: string[]): string {

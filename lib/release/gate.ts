@@ -35,6 +35,33 @@ export type GateDecision = {
   details: string[];
 };
 
+/**
+ * Why this checkout must not run the gate, or null. The gate hands the
+ * production secret key to the code it runs, so that code must be exactly
+ * `main`: HEAD at `origin/main` and no tracked file changed.
+ *
+ * This catches running it from the PR's branch by mistake. It cannot stop a
+ * checkout whose code was already replaced, since that code is what runs; the
+ * separate release worktree in docs/RELEASING.md is the real boundary.
+ */
+export function untrustedCheckoutReason({
+  head,
+  main,
+  changedFiles,
+}: {
+  head: string;
+  main: string;
+  changedFiles: string[];
+}): string | null {
+  if (head !== main) {
+    return `This checkout is at ${head.slice(0, 7)}, not origin/main (${main.slice(0, 7)}).`;
+  }
+  if (changedFiles.length) {
+    return `This checkout has changed tracked files: ${changedFiles.slice(0, 5).join(", ")}${changedFiles.length > 5 ? ", …" : ""}.`;
+  }
+  return null;
+}
+
 /** GitHub's limit for a commit status description. */
 export const MAX_DESCRIPTION = 140;
 

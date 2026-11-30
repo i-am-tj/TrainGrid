@@ -26,17 +26,35 @@ For such a PR:
    npx supabase db push --remote
    ```
 
-4. Run the production schema gate for the PR, from the same terminal:
+4. Run the production schema gate for the PR from the **release worktree**, a separate checkout
+   of `main`. Never run it from the PR's branch. The gate's code receives the production secret
+   key, so that code must be reviewed code from `main`, not the PR's:
+
+   ```bash
+   # Once, from the main checkout:
+   git worktree add --detach ../traingrid-release origin/main
+   ```
+
+   ```bash
+   # Each time:
+   cd ../traingrid-release && git fetch origin && git switch --detach origin/main && npm ci
+   ```
 
    ```bash
    NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co SUPABASE_SECRET_KEY=<secret key> npm run release:gate -- <PR number>
    ```
 
-   It reads the schema manifest of the PR's current head commit (through Git; none of the PR's
-   code runs), compares production's tables, columns, functions and migration history with it,
-   and posts the `release/production-schema` commit status on that exact commit. It fails, and
-   lists what is missing, when production lacks anything that commit needs or could not be read.
-   `--no-status` checks without posting.
+   Before it sends the key anywhere, the gate checks that the URL is the production project pinned
+   in `lib/release/production.ts`, and that the checkout is exactly `origin/main` with no tracked
+   file changed. It refuses otherwise. That check catches running it from the wrong checkout by
+   mistake. It is no substitute for the separate worktree, because code already replaced in a
+   checkout could skip it.
+
+   It reads the schema manifest of the PR's current head commit through Git, as data, so none of
+   the PR's code runs. It compares production's tables, columns, functions and migration history
+   with that manifest and posts the `release/production-schema` commit status on that exact
+   commit. It fails, and lists what is missing, when production lacks anything that commit needs
+   or could not be read. `--no-status` checks without posting.
 
 5. Merge once `release/production-schema` is green. Once Vercel has deployed,
    `/api/health?ready` answers `200` with `"schema":"ok"`.
@@ -48,10 +66,12 @@ The `main` ruleset requires the `release/production-schema` status on every PR:
 - The **Release gate** workflow (`.github/workflows/release-gate.yml`) posts it on each push. A
   PR that changes nothing under `supabase/migrations/` and leaves
   `lib/release/schema-manifest.json` alone passes at once. A PR that changes either gets
-  `pending` until step 4 above.
+  `pending` until step 4 above. So does a PR whose full file list cannot be confirmed for the
+  commit being marked: a push during the check, or more than the 3,000 files the API lists.
 - The status belongs to one commit. Pushing to the PR again, including merging `main` into it,
   makes a new commit that needs the gate again. Run it after the last push, not before.
-- The production secret key is used only on the owner's machine, by `release:gate`. The
+- The production secret key is used only on the owner's machine, by `release:gate` running from
+  the release worktree, and only against the project pinned in `lib/release/production.ts`. The
   workflow runs from `main` with a token that can only write statuses. It never checks out the
   PR and has no production secret.
 - A production that cannot report its migration history, or a Data API that does not answer,
