@@ -1,0 +1,58 @@
+# Posts the `release/production-schema` commit status on every pull request to
+# main (docs/RELEASING.md#changes-that-need-a-migration).
+#
+# A PR that changes no migration and no schema manifest passes here. A PR that
+# does gets "pending" until the owner checks production from their terminal
+# (`npm run release:gate -- <PR>`), which posts the result on the same commit.
+#
+# pull_request_target runs this file as it is on main, with a token that can
+# write commit statuses. It must never check out or run the PR's code: it only
+# lists the PR's changed file names through the API. No production secret is
+# available here or needed.
+name: Release gate
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  pull-requests: read
+  statuses: write
+
+concurrency:
+  group: release-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  schema:
+    name: Production schema gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Mark whether production must be checked first
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          CONTEXT: release/production-schema
+        run: |
+          set -euo pipefail
+          files="$(gh api --paginate "repos/${REPO}/pulls/${PR}/files" --jq '.[] | .filename, (.previous_filename // empty)')"
+          if printf '%s\n' "${files}" | grep -Eq '^(supabase/migrations/|lib/release/schema-manifest\.json$)'; then
+            # Keep a result the owner already posted on this exact commit.
+            existing="$(gh api "repos/${REPO}/commits/${SHA}/statuses" --jq "[.[] | select(.context == \"${CONTEXT}\")][0].state // \"\"")"
+            if [ -n "${existing}" ]; then
+              echo "Schema change; ${CONTEXT} is already ${existing} on ${SHA}."
+              exit 0
+            fi
+            state=pending
+            description="Schema change: apply its migration, then run npm run release:gate -- ${PR}"
+          else
+            state=success
+            description="No migration or schema manifest change"
+          fi
+          gh api --method POST "repos/${REPO}/statuses/${SHA}" --silent \
+            -f state="${state}" -f context="${CONTEXT}" -f description="${description}"
+          echo "${CONTEXT}: ${state} (${description})"

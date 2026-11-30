@@ -26,7 +26,38 @@ For such a PR:
    npx supabase db push --remote
    ```
 
-4. Merge. Once Vercel has deployed, `/api/health` answers `200` with `"schema":"ok"`.
+4. Run the production schema gate for the PR, from the same terminal:
+
+   ```bash
+   NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co SUPABASE_SECRET_KEY=<secret key> npm run release:gate -- <PR number>
+   ```
+
+   It reads the schema manifest of the PR's current head commit (through Git; none of the PR's
+   code runs), compares production's tables, columns, functions and migration history with it,
+   and posts the `release/production-schema` commit status on that exact commit. It fails, and
+   lists what is missing, when production lacks anything that commit needs or could not be read.
+   `--no-status` checks without posting.
+
+5. Merge once `release/production-schema` is green. Once Vercel has deployed,
+   `/api/health?ready` answers `200` with `"schema":"ok"`.
+
+### The production schema gate
+
+The `main` ruleset requires the `release/production-schema` status on every PR:
+
+- The **Release gate** workflow (`.github/workflows/release-gate.yml`) posts it on each push. A
+  PR that changes nothing under `supabase/migrations/` and leaves
+  `lib/release/schema-manifest.json` alone passes at once. A PR that changes either gets
+  `pending` until step 4 above.
+- The status belongs to one commit. Pushing to the PR again, including merging `main` into it,
+  makes a new commit that needs the gate again. Run it after the last push, not before.
+- The production secret key is used only on the owner's machine, by `release:gate`. The
+  workflow runs from `main` with a token that can only write statuses. It never checks out the
+  PR and has no production secret.
+- A production that cannot report its migration history, or a Data API that does not answer,
+  fails the gate. "Could not check" never counts as up to date.
+- Anyone who can push a branch could also post the status by hand. The gate guards against
+  forgetting a step, not against a malicious collaborator.
 
 If the PR is then closed instead, its migration stays on production but not in `main`: undo it with
 a new migration in a PR of its own.
@@ -83,9 +114,11 @@ After the release's last PR is merged:
      ```
 
    - set any new environment variables in Vercel (Production) and redeploy;
-   - `/api/health` answers `200` with `{"supabase":"ok","schema":"ok"}`. A `503` with
-     `"schema":"behind"` means Auth is up but a migration is missing (the planner would fail);
-     `"schema":"unknown"` means the deployment has no secret key or the Data API did not answer;
+   - `/api/health?ready` answers `200` with `{"supabase":"ok","schema":"ok"}`. A `503` with
+     `"schema":"behind"` means Auth is up but a migration is missing (the planner would fail).
+     `"schema":"unknown"` means the deployment has no secret key, or the Data API or migration
+     history did not answer. That is a `503` for `?ready` but a `200` for plain `/api/health`,
+     which only checks that the service is alive. Read the body, or use `?ready`;
    - smoke test with a member account, on a phone: `/` loads signed out, sign-in lands on
      `/home`; in Library, schedule a TrainGrid routine for **next week**, reload and find it in
      the planner on that day; start it, leave, **Resume** it from its session page and finish;
@@ -117,5 +150,6 @@ Never move a tag that has a published release.
 
 - Release notes contain no secrets, personal emails, user ids or private schedule data.
 - A release never runs database migrations or seeds; it only records what is on `main`.
-- A PR that needs a migration merges only after the migration is on production.
+- A PR that needs a migration merges only after the migration is on production and
+  `release/production-schema` is green on its last commit.
 - Record each release in `agents/ROADMAP.md`.

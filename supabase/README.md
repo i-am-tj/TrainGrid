@@ -45,8 +45,10 @@ up to date" without touching production.
 password is asked for, type it at the prompt; it is not stored in the repository. `supabase link` writes only to
 `supabase/.temp/`, which is ignored by Git.
 
-Apply migrations before, or immediately after, merging a PR whose application code depends on
-them.
+Never merge such a PR first and migrate afterwards. After the push, confirm production with the
+production schema gate, `npm run release:gate -- <PR number>`. It posts the
+`release/production-schema` status that the PR needs before it can merge
+([docs/RELEASING.md](../docs/RELEASING.md#changes-that-need-a-migration)).
 
 ### GLOBAL routines
 

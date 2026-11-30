@@ -238,6 +238,13 @@ in the app at `/whats-new`.
   device id (`workout_logs.saved_by`), and are refused rather than applied over another device's
   newer save. Needs migration `20261126000000_workout_save_conflicts` **before** this build
   deploys; the previous build keeps working with it.
+- **Production schema gate on every PR**: a required `release/production-schema` commit status.
+  PRs that change no migration or schema manifest pass automatically, through the base-branch
+  `Release gate` workflow. Others wait until the owner runs `npm run release:gate -- <PR>`. It
+  checks production against that commit's manifest with the secret key, from the owner's terminal
+  only. `/api/health?ready` answers `503` when the schema cannot be confirmed; plain
+  `/api/health` stays a liveness check. `supabase/README.md` no longer allows migrating
+  "immediately after" merging. See docs/RELEASING.md.
 
 ## [1.0.0] — 2026-11-18
 
