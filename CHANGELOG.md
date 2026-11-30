@@ -211,6 +211,12 @@ in the app at `/whats-new`.
 
 ### For maintainers
 
+- **Recovery rehearsal**: docs/RECOVERY.md has the owner restore a Supabase backup of a rehearsal
+  project into another one, never production, and record the restore time, the data lost, and
+  whether an older build runs on the newer schema. `npm run recovery:markers -- write|verify`
+  writes timestamped synthetic members, follows and workouts, then reads them back and checks Auth
+  links, RLS and the migration history. It refuses anything but the local stack or a project named
+  with `--rehearsal-project`.
 - `agents/` trimmed to the roadmap and the decisions in force; finished epic records moved to
   `agents/archive/`, Epic 2-era requirements and UX spec to `docs/archive/`.
 - Tests save their documentation screenshots only with `UI_SHOTS=1`, through one helper

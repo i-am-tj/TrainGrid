@@ -23,6 +23,7 @@
 | [EMAIL_SETUP.md](./EMAIL_SETUP.md) | Resend and DNS (Namecheap) for invitation and feedback email |
 | [SECURITY.md](./SECURITY.md) | Credentials, dev/prod separation, error reports and alerts, feedback storage, release checks |
 | [RELEASING.md](./RELEASING.md) | Versions and how a release is made |
+| [RECOVERY.md](./RECOVERY.md) | Restore rehearsal: measured data loss and restore time, rollback to a prior build |
 | [CI.md](./CI.md) | What runs on every pull request, and how to reproduce it locally |
 | [CONTENT.md](./CONTENT.md) | Maintaining the shared TrainGrid routines |
 

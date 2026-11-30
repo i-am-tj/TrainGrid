@@ -50,6 +50,13 @@ production schema gate, `npm run release:gate -- <PR number>`. It posts the
 `release/production-schema` status that the PR needs before it can merge
 ([docs/RELEASING.md](../docs/RELEASING.md#changes-that-need-a-migration)).
 
+### Backups and recovery
+
+Auth identities, memberships and the social graph exist only in the database, so a lost database
+is recovered from a Supabase backup. The restore rehearsal, run by the owner into separate
+projects and never production, is in [docs/RECOVERY.md](../docs/RECOVERY.md):
+`npm run recovery:markers` writes and verifies the synthetic markers it measures with.
+
 ### GLOBAL routines
 
 `seed.sql` creates or updates the shared GLOBAL routines from the Markdown templates in

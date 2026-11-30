@@ -59,6 +59,18 @@ For such a PR:
 5. Merge once `release/production-schema` is green. Once Vercel has deployed,
    `/api/health?ready` answers `200` with `"schema":"ok"`.
 
+If the PR is then closed instead, its migration stays on production but not in `main`: undo it with
+a new migration in a PR of its own.
+
+Because migrations only add, a bad deploy is rolled back in Vercel to the previous build, never by
+reversing a migration. [RECOVERY.md](RECOVERY.md) rehearses that, and restoring a backup with
+measured data loss and restore time.
+
+On 25 November 2026, #95 merged before its migration was applied. Its build was live for about 27
+minutes against a schema without the column it reads, so starting, saving and finishing workouts could not
+work until the migration was applied. The same push also applied two migrations from #86, merged
+on 23 November without reaching production; the dry run in step 3 catches that.
+
 ### The production schema gate
 
 The `main` ruleset requires the `release/production-schema` status on every PR:
@@ -78,14 +90,6 @@ The `main` ruleset requires the `release/production-schema` status on every PR:
   fails the gate. "Could not check" never counts as up to date.
 - Anyone who can push a branch could also post the status by hand. The gate guards against
   forgetting a step, not against a malicious collaborator.
-
-If the PR is then closed instead, its migration stays on production but not in `main`: undo it with
-a new migration in a PR of its own.
-
-On 25 November 2026, #95 merged before its migration was applied. Its build was live for about 27
-minutes against a schema without the column it reads, so starting, saving and finishing workouts could not
-work until the migration was applied. The same push also applied two migrations from #86, merged
-on 23 November without reaching production; the dry run in step 3 catches that.
 
 ## Versions
 
