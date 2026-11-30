@@ -31,6 +31,10 @@ For such a PR:
 If the PR is then closed instead, its migration stays on production but not in `main`: undo it with
 a new migration in a PR of its own.
 
+Because migrations only add, a bad deploy is rolled back in Vercel to the previous build, never by
+reversing a migration. [RECOVERY.md](RECOVERY.md) rehearses that, and restoring a backup with
+measured data loss and restore time.
+
 On 25 November 2026, #95 merged before its migration was applied. Its build was live for about 27
 minutes against a schema without the column it reads, so starting, saving and finishing workouts could not
 work until the migration was applied. The same push also applied two migrations from #86, merged
