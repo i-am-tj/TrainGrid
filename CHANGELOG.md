@@ -51,9 +51,10 @@ in the app at `/whats-new`.
 - **Profile pictures only from Google or GitHub**: a member’s picture is shown only when it is
   their sign-in picture from Google (`lh3.googleusercontent.com`) or GitHub
   (`avatars.githubusercontent.com`). Any other address, including one stored earlier, shows
-  initials, and your browser makes no request to that site. The database now refuses any other
-  address and members can no longer change the stored picture themselves. Needs migration
-  `20261202000000_avatar_origins`.
+  initials, and your browser makes no request to that site, even if a picture address redirects
+  elsewhere. The picture is taken from the Google or GitHub account you signed in with, the
+  database refuses any other address, and members can no longer change the stored picture
+  themselves. Needs migration `20261202000000_avatar_origins`.
 
 ### Plan any day
 

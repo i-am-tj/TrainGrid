@@ -11,8 +11,9 @@
 --     same list for display, and its test checks the two match.
 --   * Stored values that break the rule are cleared (initials are shown), then
 --     both avatar columns check it.
---   * accept_invitation() and the social copy trigger keep only approved
---     pictures, so admission never fails over a picture.
+--   * accept_invitation() takes the picture from the verified sign-in identity
+--     rather than user-editable metadata, and it and the social copy trigger
+--     keep only approved pictures, so admission never fails over a picture.
 --   * Members can no longer update profiles.avatar_url. No caller in the app
 --     does; only the database writes it.
 --
@@ -98,7 +99,10 @@ end;
 $$;
 
 -- Keep the existing signature, caller checks and function privileges; only
--- the picture rule changes.
+-- the picture changes. It now comes from the verified Google or GitHub
+-- identity that admitted the caller (auth.identities.identity_data, written
+-- by Supabase Auth at sign-in), not raw_user_meta_data, which the user can
+-- edit through auth.updateUser(). A missing or unapproved picture is initials.
 create or replace function public.accept_invitation()
 returns text
 language plpgsql
@@ -109,6 +113,7 @@ declare
   caller_id uuid := (select auth.uid());
   caller record;
   caller_email text;
+  caller_avatar text;
   invitation_id uuid;
 begin
   if caller_id is null then
@@ -158,6 +163,22 @@ begin
     return 'not_invited';
   end if;
 
+  -- The first approved picture of the most recently used matching identity.
+  select pic.url
+    into caller_avatar
+    from auth.identities i
+   cross join lateral unnest(array[
+     i.identity_data ->> 'avatar_url',
+     i.identity_data ->> 'picture'
+   ]) with ordinality as pic(url, n)
+   where i.user_id = caller_id
+     and i.provider in ('google', 'github')
+     and i.email = caller_email
+     and pic.url is not null
+     and private.is_allowed_avatar_url(pic.url)
+   order by i.last_sign_in_at desc nulls last, i.created_at desc, pic.n
+   limit 1;
+
   -- New member, or a revoked member invited again (their data is kept).
   insert into public.profiles (id, display_name, avatar_url)
   values (
@@ -167,11 +188,7 @@ begin
       caller.raw_user_meta_data ->> 'name',
       ''
     )), ''), 200),
-    -- Only a picture on a sign-in provider's image origin; otherwise initials.
-    case
-      when private.is_allowed_avatar_url(caller.raw_user_meta_data ->> 'avatar_url')
-      then caller.raw_user_meta_data ->> 'avatar_url'
-    end
+    caller_avatar
   )
   on conflict (id) do update set revoked_at = null;
 

@@ -12,13 +12,21 @@
  * that both lists match.
  */
 
-/** One image origin per offered sign-in provider. Neither redirects elsewhere. */
+/** One image origin per offered sign-in provider. */
 export const AVATAR_ORIGINS = [
   // Google: the `picture` claim.
   "https://lh3.googleusercontent.com",
   // GitHub: the user's `avatar_url`.
   "https://avatars.githubusercontent.com",
 ] as const;
+
+/**
+ * The Content-Security-Policy every page is served with (next.config.ts).
+ * It covers only images: the app's own, inline data and blob images, and the
+ * provider origins. The browser re-checks it on every redirect, so an
+ * approved picture URL that redirected to another host could not reach it.
+ */
+export const IMAGE_CONTENT_SECURITY_POLICY = `img-src 'self' data: blob: ${AVATAR_ORIGINS.join(" ")}`;
 
 /** Same limit as the database columns. */
 export const AVATAR_URL_MAX = 2048;

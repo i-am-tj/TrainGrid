@@ -5,22 +5,29 @@
 --
 --   ada : member, Google picture
 --   bea : member, no picture yet
---   gus : invited GitHub user whose metadata carries an off-origin picture
+--   gus : invited GitHub user whose identity carries an off-origin picture and
+--         whose editable metadata carries an approved-host one (not theirs)
+--   hal : invited Google user whose identity has only a `picture` claim
 
 begin;
 
-select plan(36);
+select plan(38);
 
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
   ('00000000-0000-4000-8000-0000000a0a01', 'ada-avatar@example.test', now(), '{}'),
   ('00000000-0000-4000-8000-0000000a0b01', 'bea-avatar@example.test', now(), '{}'),
   ('00000000-0000-4000-8000-0000000a0c01', 'gus-avatar@example.test', now(),
-   '{"full_name": "Gus", "avatar_url": "https://tracker.example.test/pixel.png"}');
+   '{"full_name": "Gus", "avatar_url": "https://avatars.githubusercontent.com/u/666?v=4"}'),
+  ('00000000-0000-4000-8000-0000000a0d01', 'hal-avatar@example.test', now(),
+   '{"full_name": "Hal", "avatar_url": "https://avatars.githubusercontent.com/u/667?v=4"}');
 
 insert into auth.identities (provider_id, user_id, provider, identity_data) values
-  ('gh-avatar-gus', '00000000-0000-4000-8000-0000000a0c01', 'github', '{"email": "gus-avatar@example.test"}');
+  ('gh-avatar-gus', '00000000-0000-4000-8000-0000000a0c01', 'github',
+   '{"email": "gus-avatar@example.test", "avatar_url": "https://tracker.example.test/pixel.png"}'),
+  ('g-avatar-hal', '00000000-0000-4000-8000-0000000a0d01', 'google',
+   '{"email": "hal-avatar@example.test", "picture": "https://lh3.googleusercontent.com/a/hal=s96-c"}');
 
-insert into public.invitations (email) values ('gus-avatar@example.test');
+insert into public.invitations (email) values ('gus-avatar@example.test'), ('hal-avatar@example.test');
 
 insert into public.profiles (id, display_name, avatar_url) values
   ('00000000-0000-4000-8000-0000000a0a01', 'Ada', 'https://lh3.googleusercontent.com/a/ada=s96-c'),
@@ -146,7 +153,7 @@ reset role;
 select results_eq(
   $$select display_name, avatar_url from public.profiles where id = '00000000-0000-4000-8000-0000000a0c01'$$,
   $$values ('Gus'::text, null::text)$$,
-  'the off-origin picture is dropped: initials are shown'
+  'the identity''s off-origin picture is dropped and the editable metadata is ignored: initials are shown'
 );
 
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-8000-0000000a0c01", "role": "authenticated"}', true);
@@ -161,6 +168,16 @@ select is(
   'with no approved picture the social profile shows initials'
 );
 reset role;
+
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-8000-0000000a0d01", "role": "authenticated"}', true);
+set local role authenticated;
+select is(public.accept_invitation(), 'member', 'hal is admitted');
+reset role;
+select is(
+  (select avatar_url from public.profiles where id = '00000000-0000-4000-8000-0000000a0d01'),
+  'https://lh3.googleusercontent.com/a/hal=s96-c',
+  'a Google identity''s picture claim is used, not the editable metadata'
+);
 
 -- ===========================================================================
 -- No stored value breaks the rule

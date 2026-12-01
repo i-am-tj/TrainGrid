@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SocialAvatar } from "@/components/social/SocialAvatar";
 import { OAUTH_PROVIDERS } from "@/lib/auth/providers";
-import { AVATAR_ORIGINS, AVATAR_URL_MAX, allowedAvatarUrl } from "./avatar";
+import { AVATAR_ORIGINS, AVATAR_URL_MAX, IMAGE_CONTENT_SECURITY_POLICY, allowedAvatarUrl } from "./avatar";
 
 const GOOGLE = "https://lh3.googleusercontent.com/a/ACg8ocJ1=s96-c";
 const GITHUB = "https://avatars.githubusercontent.com/u/9919?v=4";
@@ -55,6 +55,13 @@ describe("allowedAvatarUrl", () => {
   it("has one image origin per offered sign-in provider", () => {
     expect(AVATAR_ORIGINS).toHaveLength(OAUTH_PROVIDERS.length);
     for (const origin of AVATAR_ORIGINS) expect(new URL(origin).origin).toBe(origin);
+  });
+
+  it("limits page images to the app and the provider origins", () => {
+    const [directive, ...sources] = IMAGE_CONTENT_SECURITY_POLICY.split(" ");
+    expect(directive).toBe("img-src");
+    expect(sources).toEqual(["'self'", "data:", "blob:", ...AVATAR_ORIGINS]);
+    expect(IMAGE_CONTENT_SECURITY_POLICY).not.toMatch(/[;*]|https:(?!\/\/)/);
   });
 
   it("matches the origins the database accepts", () => {
