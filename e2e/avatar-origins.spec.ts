@@ -96,8 +96,11 @@ test("an off-origin picture never reaches the database or a viewer's browser; a 
     await expect(page.locator("#main-content .profile-avatar img").first()).toHaveAttribute("src", GITHUB_PICTURE);
     await expect.poll(() => avatarImages(page)).toEqual([{ src: GITHUB_PICTURE, loaded: true }]);
 
-    expect(outbound.filter((url) => url.startsWith(TRACKER) || url.includes("avatar-tracker"))).toEqual([]);
-    expect(outbound.every((url) => AVATAR_ORIGINS.some((origin) => url.startsWith(`${origin}/`)))).toBe(true);
+    // Compare parsed origins, not text: every request off the app went to a provider's image host.
+    const origins = new Set(outbound.map((url) => new URL(url).origin));
+    expect(origins.has(new URL(TRACKER).origin)).toBe(false);
+    expect([...origins]).toEqual([new URL(GITHUB_PICTURE).origin]);
+    expect(AVATAR_ORIGINS).toContain(new URL(GITHUB_PICTURE).origin);
     expect(outbound).toContain(GITHUB_PICTURE);
   } finally {
     await admin.auth.admin.deleteUser(owner.userId);
