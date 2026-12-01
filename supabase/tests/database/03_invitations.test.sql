@@ -19,7 +19,7 @@ select plan(31);
 
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
   ('00000000-0000-4000-8000-0000000000a1', 'invited@example.test', now(),
-   '{"full_name": "Invited Friend", "avatar_url": "https://example.test/a.png"}'),
+   '{"full_name": "Invited Friend", "avatar_url": "https://lh3.googleusercontent.com/a/invited=s96-c"}'),
   ('00000000-0000-4000-8000-0000000000a2', 'Mixed.Case@Example.Test', now(), '{"name": "Mixed Case"}'),
   ('00000000-0000-4000-8000-0000000000a3', 'stranger@example.test', now(), '{}'),
   ('00000000-0000-4000-8000-0000000000a4', 'revoked@example.test', now(), '{}'),
@@ -170,7 +170,7 @@ reset role;
 select results_eq(
   $$select display_name, avatar_url from public.profiles
      where id = '00000000-0000-4000-8000-0000000000a1'$$,
-  $$values ('Invited Friend', 'https://example.test/a.png')$$,
+  $$values ('Invited Friend', 'https://lh3.googleusercontent.com/a/invited=s96-c')$$,
   'the profile is created from the provider''s name and avatar'
 );
 

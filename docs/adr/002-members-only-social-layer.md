@@ -26,7 +26,11 @@ without choosing to. New profiles are **private** by default.
 - Display name (1-60), bio (≤ 160), visibility (`private` | `public`).
 - Avatar: the member chooses to show their Google or GitHub picture (a trigger copies it from
   `profiles.avatar_url`) or initials. A URL is never typed in, so a profile cannot point other
-  members' browsers at an arbitrary host. No uploads (no Supabase Storage, L-06).
+  members' browsers at an arbitrary host. No uploads (no Supabase Storage, L-06). Since REC-02
+  (`20261202000000_avatar_origins`) both avatar columns accept only the providers' image origins
+  (`private.is_allowed_avatar_url`), members cannot update `profiles.avatar_url`, and the app
+  renders a picture only from the same list (`lib/social/avatar.ts`); anything else shows
+  initials.
 
 ### 2. Following is one row per pair, with a database-decided status
 

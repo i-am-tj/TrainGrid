@@ -21,7 +21,7 @@ insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) value
   ('00000000-0000-4000-8000-00000000f001', 'nia@example.test', now(), '{}');
 
 insert into public.profiles (id, display_name, avatar_url) values
-  ('00000000-0000-4000-8000-00000000a001', 'Ada', 'https://avatars.example.test/ada.png'),
+  ('00000000-0000-4000-8000-00000000a001', 'Ada', 'https://avatars.githubusercontent.com/u/1001?v=4'),
   ('00000000-0000-4000-8000-00000000b001', 'Bea', null),
   ('00000000-0000-4000-8000-00000000c001', 'Cyd', null),
   ('00000000-0000-4000-8000-00000000d001', 'Dev', null),
@@ -51,7 +51,7 @@ select lives_ok(
   'a member creates their own social profile'
 );
 select is((select visibility from public.social_profiles where username = 'ada'), 'private', 'new profiles are private by default');
-select is((select avatar_url from public.social_profiles where username = 'ada'), 'https://avatars.example.test/ada.png', 'the avatar comes from the member''s own sign-in picture');
+select is((select avatar_url from public.social_profiles where username = 'ada'), 'https://avatars.githubusercontent.com/u/1001?v=4', 'the avatar comes from the member''s own sign-in picture');
 select throws_ok(
   $$update public.social_profiles set avatar_url = 'https://evil.example.test/x.png' where username = 'ada'$$,
   '42501', null, 'the avatar URL cannot be set directly'

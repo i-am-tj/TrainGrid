@@ -5,7 +5,8 @@ import { requireMember } from "@/lib/auth/session";
 import { memberData } from "@/lib/data/server";
 import { getOwnSocialProfile } from "@/lib/data/social";
 import { socialMetadata } from "@/lib/social/metadata";
-import { DISPLAY_NAME_MAX, safeAvatarUrl, safeReturnPath, suggestUsername } from "@/lib/social/model";
+import { allowedAvatarUrl } from "@/lib/social/avatar";
+import { DISPLAY_NAME_MAX, safeReturnPath, suggestUsername } from "@/lib/social/model";
 import { socialPage } from "@/components/social/SocialUnavailable";
 
 export const metadata = socialMetadata("Social profile");
@@ -28,7 +29,7 @@ async function SocialProfilePageContent({
     getOwnSocialProfile(db, userId),
     db.from("profiles").select("avatar_url").eq("id", userId).maybeSingle(),
   ]);
-  const identityAvatarUrl = safeAvatarUrl(account.data?.avatar_url ?? null);
+  const identityAvatarUrl = allowedAvatarUrl(account.data?.avatar_url);
   const isNew = own === null;
 
   return (

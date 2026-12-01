@@ -12,7 +12,6 @@ import {
   normaliseUsername,
   pageNumber,
   postInputSchema,
-  safeAvatarUrl,
   safeReturnPath,
   socialInitials,
   socialProfileInputSchema,
@@ -170,14 +169,6 @@ describe("wording", () => {
 });
 
 describe("safety helpers", () => {
-  it("shows only https avatars", () => {
-    expect(safeAvatarUrl("https://avatars.githubusercontent.com/u/1")).toBe("https://avatars.githubusercontent.com/u/1");
-    expect(safeAvatarUrl("http://example.test/a.png")).toBeNull();
-    expect(safeAvatarUrl("javascript:alert(1)")).toBeNull();
-    expect(safeAvatarUrl("not a url")).toBeNull();
-    expect(safeAvatarUrl(null)).toBeNull();
-  });
-
   it("follows only same-site return paths", () => {
     expect(safeReturnPath("/feed", "/x")).toBe("/feed");
     expect(safeReturnPath("//evil.test", "/x")).toBe("/x");

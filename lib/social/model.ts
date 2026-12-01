@@ -320,19 +320,6 @@ export function socialInitials(displayName: string, username: string): string {
   return (first + last).toLocaleUpperCase("en-AU");
 }
 
-/**
- * Only https images from the sign-in providers are shown, and only because
- * the database copied them from the member's own sign-in picture.
- */
-export function safeAvatarUrl(url: string | null | undefined): string | null {
-  if (!url || url.length > 2048) return null;
-  try {
-    return new URL(url).protocol === "https:" ? url : null;
-  } catch {
-    return null;
-  }
-}
-
 /** Same-site paths only, for "back to" links that travel in the URL. */
 export function safeReturnPath(raw: unknown, fallback: string): string {
   if (typeof raw !== "string" || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return fallback;
