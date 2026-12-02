@@ -89,8 +89,6 @@ export type WorkoutLog = {
   notes: string;
   /** The log's version: its updated_at, sent back with each save. */
   updatedAt: string;
-  /** The device that last saved it (a random id each browser keeps), if any. Not in data exports. */
-  savedBy?: string | null;
 };
 
 /**

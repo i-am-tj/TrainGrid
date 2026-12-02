@@ -19,7 +19,7 @@ import {
 import { finishWorkout, getWorkoutLog, saveWorkout, startQuickWorkout } from "@/lib/data/workouts";
 import { weekDayOfDate } from "@/lib/calendar-date";
 import { newFreeFormExercise, trainedMinutes, type WorkoutEntries } from "@/lib/workouts/model";
-import { createTestUser, deleteTestUsers, integrationReady, service, type TestUser } from "./helpers";
+import { createTestUser, deleteTestUsers, integrationReady, service, type TestUser, currentVersion } from "./helpers";
 
 /**
  * Quick workouts (started from Home with no plan), the workout summary a post
@@ -59,8 +59,8 @@ async function finishedQuickLiftFrom(user: TestUser, sessionId: string, name = "
       { ...pushups, sets: [{ weight: null, reps: 12, done: true }] },
     ],
   };
-  await saveWorkout(user.db, user.id, sessionId, { unit: "kg", entries, notes: "" });
-  const log = await finishWorkout(user.db, user.id, sessionId, { unit: "kg", entries, notes: "Solid" }, new Date().toISOString(), name);
+  await saveWorkout(user.db, user.id, sessionId, { unit: "kg", entries, notes: "" }, await currentVersion(sessionId));
+  const log = await finishWorkout(user.db, user.id, sessionId, { unit: "kg", entries, notes: "Solid" }, new Date().toISOString(), await currentVersion(sessionId), name);
   return { sessionId, log };
 }
 
@@ -103,9 +103,9 @@ describe.skipIf(!integrationReady)("quick workouts, workout posts, likes and com
     it("names only quick sessions, and only the member's own", async () => {
       const { sessionId } = await finishedQuickLift(ada);
       const empty = { unit: "kg" as const, entries: { version: 1 as const, items: [] }, notes: "" };
-      await rejects(finishWorkout(cyd.db, cyd.id, sessionId, empty, new Date().toISOString(), "Hijacked"), "not_found");
+      await rejects(finishWorkout(cyd.db, cyd.id, sessionId, empty, new Date().toISOString(), await currentVersion(sessionId), "Hijacked"), "not_found");
       expect((await getSession(ada.db, ada.id, sessionId))?.name).toBe("Leg day");
-      await rejects(finishWorkout(ada.db, ada.id, sessionId, empty, new Date().toISOString(), "   "), "invalid");
+      await rejects(finishWorkout(ada.db, ada.id, sessionId, empty, new Date().toISOString(), await currentVersion(sessionId), "   "), "invalid");
 
       // A planned session keeps its own name and planned duration.
       const planned = await service()
@@ -114,7 +114,7 @@ describe.skipIf(!integrationReady)("quick workouts, workout posts, likes and com
         .select("id")
         .single();
       await service().from("workout_logs").insert({ user_id: ada.id, session_id: planned.data!.id, unit: "kg", entries: { version: 1, items: [] } });
-      await finishWorkout(ada.db, ada.id, planned.data!.id, empty, new Date().toISOString(), "Renamed");
+      await finishWorkout(ada.db, ada.id, planned.data!.id, empty, new Date().toISOString(), await currentVersion(planned.data!.id), "Renamed");
       expect(await getSession(ada.db, ada.id, planned.data!.id)).toMatchObject({ name: "Tempo run", durationMinutes: 45, workoutStatus: "completed" });
     });
 
@@ -176,24 +176,24 @@ describe.skipIf(!integrationReady)("quick workouts, workout posts, likes and com
 
       // The retry finishes and names it together; finishing again keeps the first finish time.
       const empty = { unit: "kg" as const, entries: { version: 1 as const, items: [] }, notes: "" };
-      const done = await finishWorkout(ada.db, ada.id, sessionId, empty, new Date().toISOString(), "Evening lift");
+      const done = await finishWorkout(ada.db, ada.id, sessionId, empty, new Date().toISOString(), await currentVersion(sessionId), "Evening lift");
       const session = await getSession(ada.db, ada.id, sessionId);
       expect(session).toMatchObject({ name: "Evening lift", durationMinutes: trainedMinutes(done.startedAt, done.finishedAt!) });
       const later = new Date(Date.now() + 60_000).toISOString();
-      expect((await finishWorkout(ada.db, ada.id, sessionId, empty, later, "Evening lift")).finishedAt).toBe(done.finishedAt);
+      expect((await finishWorkout(ada.db, ada.id, sessionId, empty, later, await currentVersion(sessionId), "Evening lift")).finishedAt).toBe(done.finishedAt);
     });
 
     it("keeps a finish time within the workout, whatever the phone sends", async () => {
       const sessionId = await startQuickWorkout(ada.db, ada.id, { category: "other", date: TODAY, unit: "kg" });
       const started = (await getWorkoutLog(ada.db, ada.id, sessionId))!.startedAt;
       const empty = { unit: "kg" as const, entries: { version: 1 as const, items: [] }, notes: "" };
-      const log = await finishWorkout(ada.db, ada.id, sessionId, empty, "2000-01-01T00:00:00Z", "Mobility");
+      const log = await finishWorkout(ada.db, ada.id, sessionId, empty, "2000-01-01T00:00:00Z", await currentVersion(sessionId), "Mobility");
       expect(Date.parse(log.finishedAt!)).toBeGreaterThan(Date.parse(started));
       const future = await startQuickWorkout(ada.db, ada.id, { category: "other", date: TODAY, unit: "kg" });
-      const capped = await finishWorkout(ada.db, ada.id, future, empty, "2999-01-01T00:00:00Z", "Mobility");
+      const capped = await finishWorkout(ada.db, ada.id, future, empty, "2999-01-01T00:00:00Z", await currentVersion(future), "Mobility");
       expect(Date.parse(capped.finishedAt!)).toBeLessThanOrEqual(Date.now() + 1000);
       const unreadable = await startQuickWorkout(ada.db, ada.id, { category: "other", date: TODAY, unit: "kg" });
-      expect((await finishWorkout(ada.db, ada.id, unreadable, empty, "not a date", "Mobility")).status).toBe("completed");
+      expect((await finishWorkout(ada.db, ada.id, unreadable, empty, "not a date", await currentVersion(unreadable), "Mobility")).status).toBe("completed");
     });
 
     it("refuses an unknown type", async () => {
@@ -228,7 +228,7 @@ describe.skipIf(!integrationReady)("quick workouts, workout posts, likes and com
     it("keeps the posted totals even if the workout is edited later", async () => {
       const { sessionId } = await finishedQuickLift(ada);
       const id = await createPost(ada.db, ada.id, { sessionId, caption: "", showsDuration: false, showsSets: true, showsVolume: false });
-      await saveWorkout(ada.db, ada.id, sessionId, { unit: "kg", entries: { version: 1, items: [] }, notes: "" });
+      await saveWorkout(ada.db, ada.id, sessionId, { unit: "kg", entries: { version: 1, items: [] }, notes: "" }, await currentVersion(sessionId));
       expect((await getPost(ada.db, id))?.workout.sets).toBe(3);
     });
   });

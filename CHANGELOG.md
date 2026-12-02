@@ -22,11 +22,12 @@ in the app at `/whats-new`.
   “Recovery” and “Progression”. That advice is now in Main’s notes (“Next time: …”), and the
   walk or jog between repetitions is Main’s rest. Sessions you already scheduled keep the steps
   they were copied with.
-- **One workout, two devices**: if you log sets on one device while the same workout is open on
-  another, the second device no longer overwrites the first. It asks which version to keep, and
+- **One workout, two devices or two tabs**: if you log sets in one place while the same workout is
+  open on another device, or in another tab of the same browser, the second no longer overwrites
+  the first, whether it saves or finishes. It asks which version to keep, and
   a phone that reopens a workout with sets it never saved asks the same before replacing newer
-  ones. A save that reached TrainGrid when your phone lost its signal is still recognised as its
-  own.
+  ones. Sets one tab has not saved yet are no longer replaced by another tab’s. A save that
+  reached TrainGrid when your phone lost its signal is still recognised as its own.
 - **No half-started workouts**: if the connection drops just as you tap **Start a workout**,
   trying again opens the workout that started instead of making a second one, and a failed start
   leaves nothing behind. Finishing a quick workout saves it and its name together, so it is never
@@ -251,6 +252,13 @@ in the app at `/whats-new`.
   device id (`workout_logs.saved_by`), and are refused rather than applied over another device's
   newer save. Needs migration `20261126000000_workout_save_conflicts` **before** this build
   deploys; the previous build keeps working with it.
+- **Every distinct workout write needs its version** (REC-03): the device id is replaced by a
+  random id per write (`workout_logs.saved_operation`), so a retry after a lost reply is still
+  recognised but another tab of the same browser is not mistaken for it. Saves go through
+  `save_workout()`, and a stale write is refused with `PT409`: PostgREST 14 retries the earlier
+  `40001` without end, so a refused finish could hang. Drafts are kept per open screen. Needs
+  migration `20261203000000_workout_write_operations` **before** this build deploys; the previous
+  build keeps working with it, and its device check can be removed by a later migration.
 - **Production schema gate on every PR**: a required `release/production-schema` commit status.
   PRs that change no migration or schema manifest pass automatically, through the base-branch
   `Release gate` workflow, when it can confirm their full file list. Others wait until the owner

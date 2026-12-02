@@ -186,12 +186,28 @@ finish time within (started, now] and the first finish time on a re-finish, and 
 session records the name and minutes trained in the same transaction. Both run as the caller
 (security invoker) under the tables' own policies.
 
-A workout's progress is one document, so every save and finish says which version it builds on:
-the log's `updated_at` as the device last saw it, and the device's random id (kept in
-`localStorage`, recorded in `workout_logs.saved_by`). The write applies if the log is still at that
-version or this device saved it last (its own save whose reply was lost). Otherwise another device
-saved in between: nothing is written, the newer log comes back, and the workout screen asks the
-member which version to keep. A phone reopening a workout compares its kept copy the same way.
+A workout's progress is one document, so every save (`save_workout()`) and finish says which
+version it builds on, the log's `updated_at` as that screen last saw it, and carries its own random
+id, recorded as `workout_logs.saved_operation` (`lib/workouts/writes.ts`). The write applies if the
+log is still at that version. A lost reply leaves a write *unconfirmed*: the screen keeps it with
+its draft, sends it again unchanged under the same id, and lists it (`p_after`) when it sends
+something newer. The database returns the log untouched for a repeat of the last write with the
+same content, and lets a newer one go on top when the last write is one the sender listed: nobody
+else wrote in between. Anything else is a distinct edit on a stale version, whether it comes from
+another device, another tab, or a delayed request of the same screen. Nothing is written
+(`PT409`), the newer log comes back, and the workout screen asks the member which version to keep.
+Where the write came from plays no part.
+
+The refusal is not SQLSTATE 40001 because PostgREST 14 retries serialization failures without end,
+so the caller would never hear of it. `finish_workout()` without `p_operation` still has the check
+of the build before write ids (40001, and `p_device` against `saved_by`); no caller in this build
+uses it, and this build leaves `saved_by` null so that check can never match one of its writes. A
+later migration can remove both.
+
+Each open workout screen keeps its own draft in `localStorage`
+(`traingrid:workout:<session>:<screen>`), so one tab never replaces another's unsaved changes. A
+screen that opens takes over the latest unsaved draft (from a reload, a closed tab, or the single
+`traingrid:workout:<session>` draft of earlier builds) and settles it by the same rules.
 
 ### Library list
 

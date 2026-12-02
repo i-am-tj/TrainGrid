@@ -143,6 +143,7 @@
       "id",
       "notes",
       "saved_by",
+      "saved_operation",
       "session_id",
       "started_at",
       "status",
@@ -161,6 +162,7 @@
     "request_invite",
     "revoke_invitation",
     "save_personal_routine",
+    "save_workout",
     "search_social_profiles",
     "social_posts",
     "social_profile",
@@ -186,6 +188,7 @@
     "20261125020000",
     "20261126000000",
     "20261127000000",
-    "20261202000000"
+    "20261202000000",
+    "20261203000000"
   ]
 }

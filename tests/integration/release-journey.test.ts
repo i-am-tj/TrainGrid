@@ -4,7 +4,7 @@ import { findGlobalRoutineIdBySlug } from "@/lib/data/routines";
 import { getSession, listSessionsForWeek, scheduleRoutine } from "@/lib/data/sessions";
 import { finishWorkout, getWorkoutLog, saveWorkout, startQuickWorkout, startWorkout } from "@/lib/data/workouts";
 import { initialEntries, planExercise } from "@/lib/workouts/model";
-import { createTestUser, deleteTestUsers, integrationReady, type TestUser } from "./helpers";
+import { createTestUser, deleteTestUsers, integrationReady, type TestUser, currentVersion } from "./helpers";
 
 /**
  * The release gate's journey (PRODUCT_AUDIT F1, "Acceptance and evidence" 1),
@@ -55,14 +55,14 @@ describe.skipIf(!integrationReady)("release journey (local Supabase)", () => {
       version: 1 as const,
       items: entries.items.map((item, index) => (index === 0 ? { ...item, sets: item.sets.map((set) => ({ ...set, done: true })) } : item)),
     };
-    await saveWorkout(member.db, member.id, planned.id, { unit: "kg", entries: progress, notes: "" });
+    await saveWorkout(member.db, member.id, planned.id, { unit: "kg", entries: progress, notes: "" }, await currentVersion(planned.id));
 
     // Leave and come back: the log, not the plan, holds what was done.
     const resumed = await getWorkoutLog(member.db, member.id, planned.id);
     expect(resumed?.status).toBe("in_progress");
     expect(resumed?.entries.items[0]?.sets.every((set) => set.done)).toBe(true);
 
-    const finished = await finishWorkout(member.db, member.id, planned.id, { unit: "kg", entries: progress, notes: "Felt easy" }, new Date().toISOString());
+    const finished = await finishWorkout(member.db, member.id, planned.id, { unit: "kg", entries: progress, notes: "Felt easy" }, new Date().toISOString(), await currentVersion(planned.id));
     expect(finished.status).toBe("completed");
     expect((await getSession(member.db, member.id, planned.id))?.workoutStatus).toBe("completed");
 

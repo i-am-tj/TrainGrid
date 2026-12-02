@@ -105,3 +105,9 @@ export async function createGlobalRoutine(name: string, items: string[]): Promis
 export async function deleteGlobalRoutine(id: string): Promise<void> {
   await service().from("routines").delete().eq("id", id);
 }
+
+/** The check a screen sends that has just loaded the workout: its current version. */
+export async function currentVersion(sessionId: string): Promise<{ expectedUpdatedAt: string }> {
+  const { data } = await service().from("workout_logs").select("updated_at").eq("session_id", sessionId).maybeSingle();
+  return { expectedUpdatedAt: data?.updated_at ?? new Date().toISOString() };
+}

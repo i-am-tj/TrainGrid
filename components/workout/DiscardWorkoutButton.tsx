@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { btnDanger, btnSecondary, textLink } from "@/lib/ui";
 import { discardWorkoutAction } from "@/lib/workouts/actions";
-import { clearLocalWorkout } from "./hooks";
+import { clearWorkoutDrafts } from "./hooks";
 
 /**
  * Discards a started workout from outside the workout screen (Home, the
@@ -40,7 +40,7 @@ export function DiscardWorkoutButton({
       return;
     }
     // Sets this phone kept for the workout go too.
-    clearLocalWorkout(sessionId);
+    clearWorkoutDrafts(sessionId);
     setOpen(false);
     if (quick) router.replace("/home");
     router.refresh();
