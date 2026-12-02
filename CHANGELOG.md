@@ -48,6 +48,13 @@ in the app at `/whats-new`.
   deleted, including when you can no longer sign in.
 - Invite requests are now deleted on schedule, 180 days after they are made, even when nobody
   else asks for an invite. Needs migration `20261124000000_invite_request_retention`.
+- **Profile pictures only from Google or GitHub**: a member’s picture is shown only when it is
+  their sign-in picture from Google (`lh3.googleusercontent.com`) or GitHub
+  (`avatars.githubusercontent.com`). Any other address, including one stored earlier, shows
+  initials, and your browser makes no request to that site, even if a picture address redirects
+  elsewhere. The picture is taken from the Google or GitHub account you signed in with, the
+  database refuses any other address, and members can no longer change the stored picture
+  themselves. Needs migration `20261202000000_avatar_origins`.
 
 ### Plan any day
 

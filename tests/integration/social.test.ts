@@ -126,11 +126,30 @@ describe.skipIf(!integrationReady)("social (local Supabase)", () => {
 
     it("uses the sign-in picture only when chosen", async () => {
       const user = await createTestUser("savatar");
-      await service().from("profiles").update({ avatar_url: "https://avatars.example.test/me.png" }).eq("id", user.id);
+      const picture = "https://avatars.githubusercontent.com/u/9919?v=4";
+      await service().from("profiles").update({ avatar_url: picture }).eq("id", user.id);
       const withPicture = await profile(user, "private", "pic");
       expect(withPicture.avatarUrl).toBeNull();
       const chosen = await saveSocialProfile(user.db, user.id, { ...withPicture, useIdentityAvatar: true });
-      expect(chosen.avatarUrl).toBe("https://avatars.example.test/me.png");
+      expect(chosen.avatarUrl).toBe(picture);
+    });
+
+    it("never stores a picture from another host (REC-02)", async () => {
+      const user = await createTestUser("sbadpic");
+      const stored = await service()
+        .from("profiles")
+        .update({ avatar_url: "https://avatars.example.test/me.png" })
+        .eq("id", user.id);
+      expect(stored.error?.code).toBe("23514");
+      // Members cannot write the base picture at all, even an approved one.
+      const own = await user.db
+        .from("profiles")
+        .update({ avatar_url: "https://avatars.githubusercontent.com/u/1?v=4" })
+        .eq("id", user.id);
+      expect(own.error?.code).toBe("42501");
+      const created = await profile(user, "private", "nopic");
+      const chosen = await saveSocialProfile(user.db, user.id, { ...created, useIdentityAvatar: true });
+      expect(chosen.avatarUrl).toBeNull();
     });
 
     it("never exposes email addresses, and finds members by name", async () => {

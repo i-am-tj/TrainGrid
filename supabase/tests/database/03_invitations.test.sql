@@ -19,7 +19,8 @@ select plan(31);
 
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
   ('00000000-0000-4000-8000-0000000000a1', 'invited@example.test', now(),
-   '{"full_name": "Invited Friend", "avatar_url": "https://example.test/a.png"}'),
+   -- User-editable metadata: an approved host, but not this person's picture.
+   '{"full_name": "Invited Friend", "avatar_url": "https://avatars.githubusercontent.com/u/666?v=4"}'),
   ('00000000-0000-4000-8000-0000000000a2', 'Mixed.Case@Example.Test', now(), '{"name": "Mixed Case"}'),
   ('00000000-0000-4000-8000-0000000000a3', 'stranger@example.test', now(), '{}'),
   ('00000000-0000-4000-8000-0000000000a4', 'revoked@example.test', now(), '{}'),
@@ -28,7 +29,8 @@ insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) value
    '{"avatar_url": "javascript:alert(1)"}');
 
 insert into auth.identities (provider_id, user_id, provider, identity_data) values
-  ('g-1', '00000000-0000-4000-8000-0000000000a1', 'google', '{"email": "invited@example.test"}'),
+  ('g-1', '00000000-0000-4000-8000-0000000000a1', 'google',
+   '{"email": "invited@example.test", "avatar_url": "https://lh3.googleusercontent.com/a/invited=s96-c"}'),
   ('h-2', '00000000-0000-4000-8000-0000000000a2', 'github', '{"email": "Mixed.Case@Example.Test"}'),
   ('g-3', '00000000-0000-4000-8000-0000000000a3', 'google', '{"email": "stranger@example.test"}'),
   ('g-4', '00000000-0000-4000-8000-0000000000a4', 'google', '{"email": "revoked@example.test"}'),
@@ -170,8 +172,8 @@ reset role;
 select results_eq(
   $$select display_name, avatar_url from public.profiles
      where id = '00000000-0000-4000-8000-0000000000a1'$$,
-  $$values ('Invited Friend', 'https://example.test/a.png')$$,
-  'the profile is created from the provider''s name and avatar'
+  $$values ('Invited Friend', 'https://lh3.googleusercontent.com/a/invited=s96-c')$$,
+  'the profile takes the name, and the picture from the verified identity, not editable metadata'
 );
 
 select results_eq(

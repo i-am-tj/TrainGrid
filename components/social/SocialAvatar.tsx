@@ -1,4 +1,5 @@
-import { safeAvatarUrl, socialInitials } from "@/lib/social/model";
+import { allowedAvatarUrl } from "@/lib/social/avatar";
+import { socialInitials } from "@/lib/social/model";
 
 const SIZES = {
   sm: "size-9 text-xs",
@@ -7,10 +8,12 @@ const SIZES = {
 } as const;
 
 /**
- * A member's picture: their sign-in picture when they chose to show it,
- * otherwise their initials in TrainGrid's copper disc. The initials sit
- * underneath, so a picture that fails to load still leaves a face. Always
- * decorative: the name is next to it as text.
+ * A member's picture: their sign-in picture when they chose to show it and it
+ * is on an approved provider origin (lib/social/avatar.ts), otherwise their
+ * initials in TrainGrid's copper disc. Any other URL is never rendered, so the
+ * browser makes no request to its host. The initials sit underneath, so a
+ * picture that fails to load still leaves a face. Always decorative: the name
+ * is next to it as text.
  */
 export function SocialAvatar({
   displayName,
@@ -23,7 +26,7 @@ export function SocialAvatar({
   avatarUrl: string | null;
   size?: keyof typeof SIZES;
 }) {
-  const src = safeAvatarUrl(avatarUrl);
+  const src = allowedAvatarUrl(avatarUrl);
   return (
     <span
       aria-hidden="true"
