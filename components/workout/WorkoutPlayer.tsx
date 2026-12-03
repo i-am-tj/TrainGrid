@@ -28,6 +28,7 @@ import {
   type WorkoutLog,
 } from "@/lib/workouts/model";
 import type { SessionType } from "@/lib/domain";
+import type { WorkoutDraft } from "@/lib/workouts/writes";
 import { parseYouTubeUrl } from "@/lib/youtube";
 import {
   clearWorkoutDrafts,
@@ -196,23 +197,24 @@ export function WorkoutPlayer({
     const left = new AbortController();
     // Unsaved changes are sent, unless somebody else saved since, in which
     // case the member chooses.
-    void autosave.restore(log, left.signal).then((kept) => {
+    const show = (draft: WorkoutDraft) => {
+      const restored = align(draft.entries);
+      setPlans(restored.exercises);
+      setEntries(restored.entries);
+      setUnit(draft.unit);
+      setNotes(draft.notes);
+      const index = Math.max(0, firstOpenExercise(restored.entries));
+      setCurrent(index);
+      setFocused(firstOpen(restored.entries.items[index]?.sets ?? []));
+      return { unit: draft.unit, entries: restored.entries, notes: draft.notes };
+    };
+    void autosave.restore(log, left.signal, show).then((kept) => {
       if (!kept) return;
-      const { draft } = kept;
-      if (kept.show) {
-        const restored = align(draft.entries);
-        setPlans(restored.exercises);
-        setEntries(restored.entries);
-        setUnit(draft.unit);
-        setNotes(draft.notes);
-        const index = Math.max(0, firstOpenExercise(restored.entries));
-        setCurrent(index);
-        setFocused(firstOpen(restored.entries.items[index]?.sets ?? []));
-        // Already on TrainGrid: nothing to save.
-        if (kept.saved) autosave.adopt({ unit: draft.unit, entries: restored.entries, notes: draft.notes }, draft.base!);
-        // Changes made after a finish: back to the sets, where saving shows.
-        else if (log.status === "completed") setPhase("active");
-      }
+      const { draft, shown } = kept;
+      // Already on TrainGrid: nothing to save.
+      if (shown && kept.saved) autosave.adopt(shown, draft.base!);
+      // Changes made after a finish: back to the sets, where saving shows.
+      else if (shown && log.status === "completed") setPhase("active");
       if (log.status === "in_progress" && draft.restEndsAt && draft.restEndsAt > Date.now()) {
         setRest({ endsAt: draft.restEndsAt, total: draft.restTotal ?? 60, label: null });
       }

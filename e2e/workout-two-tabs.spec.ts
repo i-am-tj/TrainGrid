@@ -397,6 +397,10 @@ test.describe("a draft kept before this version", () => {
       await keepOldDraft(page, sessionId, 60, base === "no version" ? undefined : before, base === "no version" ? undefined : true);
       await page.goto(`/workout/${sessionId}`);
       await expect(conflictIn(page)).toBeVisible();
+      // Left unanswered, it asks again.
+      await page.reload();
+      await expect(conflictIn(page)).toBeVisible();
+      await page.waitForTimeout(1500);
       expect(await savedWeights(sessionId)).toEqual([90]);
       await conflictIn(page).getByRole("button", { name: "Keep this version" }).click();
       await expect.poll(() => savedWeights(sessionId)).toEqual([60]);

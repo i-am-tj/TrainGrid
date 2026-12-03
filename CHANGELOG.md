@@ -28,7 +28,8 @@ in the app at `/whats-new`.
   a phone that reopens a workout with sets it never saved asks the same before replacing newer
   ones. Sets one tab has not saved yet are no longer replaced by another tab’s, and opening
   a second tab no longer sends the first one’s sets for it, which could make the first ask which
-  version to keep. A save that reached TrainGrid when your phone lost its signal is still
+  version to keep. Reloading instead of answering that question asks it again, also for sets a
+  phone kept from before late November. A save that reached TrainGrid when your phone lost its signal is still
   recognised as its own.
 - **No half-started workouts**: if the connection drops just as you tap **Start a workout**,
   trying again opens the workout that started instead of making a second one, and a failed start

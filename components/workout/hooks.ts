@@ -362,8 +362,10 @@ export function useAutosave({
 
   /**
    * Takes over the draft this browser kept for the workout, if any, and
-   * starts saving from it (restorePlan). Returns it, with whether its values
-   * are to be shown instead of the page's. Drafts of screens still open are
+   * starts saving from it (restorePlan). When its values are to be shown
+   * instead of the page's, `show` puts them on the screen and returns the same
+   * objects it renders, so they are not mistaken for a new change: sending the
+   * draft again must stay the same write. Drafts of screens still open are
    * left to them: they send their own changes, and sending them from here too
    * would make each other's writes conflicts.
    */
@@ -371,7 +373,8 @@ export function useAutosave({
     async (
       server: WorkoutLog,
       signal: AbortSignal,
-    ): Promise<{ draft: WorkoutDraft; show: boolean; saved: boolean } | null> => {
+      show: (draft: WorkoutDraft) => Progress,
+    ): Promise<{ draft: WorkoutDraft; shown: Progress | null; saved: boolean } | null> => {
       let inUse = await draftsInUse();
       if (readDrafts(sessionId).some((draft) => draft.key !== ownKey() && inUse.has(draft.key) && !isSettled(draft, server))) {
         // Still open, or the screen this one replaces, not quite gone.
@@ -399,19 +402,25 @@ export function useAutosave({
         const { unit, entries, notes, updatedAt } = server;
         if (server.status === "completed") removeDraft(ownKey());
         else writeDraft(ownKey(), { ...draft, unit, entries, notes, savedAt: Date.now(), base: updatedAt, pending: false, write: null });
-        return { draft, show: false, saved: true };
+        return { draft, shown: null, saved: true };
       }
-      base.current = draft.base ?? server.updatedAt;
+      // A draft from before versions builds on none: nothing is sent, and it asks
+      // again after a reload, until the member chooses.
+      base.current = draft.base ?? null;
       unconfirmed.current = draft.write ?? null;
       // Only Finish sends an unconfirmed finish again. The sets in it are on TrainGrid: nothing to save.
       if (plan === "resend" && draft.write?.kind === "finish" && sameProgress(draft, server)) {
-        return { draft, show: false, saved: true };
+        return { draft, shown: null, saved: true };
       }
+      const shown = show(draft);
+      seen.current = shown;
+      latest.current = shown;
+      keep(shown, plan !== "ahead");
       if (plan === "ask") raise(server);
       else if (plan === "resend") markDirty();
-      return { draft, show: true, saved: plan === "ahead" };
+      return { draft, shown, saved: plan === "ahead" };
     },
-    [markDirty, ownKey, raise, sessionId],
+    [keep, markDirty, ownKey, raise, sessionId],
   );
 
   /**
