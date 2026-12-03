@@ -259,6 +259,12 @@ in the app at `/whats-new`.
   `40001` without end, so a refused finish could hang. Drafts are kept per open screen. Needs
   migration `20261203000000_workout_write_operations` **before** this build deploys; the previous
   build keeps working with it, and its device check can be removed by a later migration.
+- The device check that write ids replaced is gone: `finish_workout()` requires a version and a write
+  id like `save_workout()`, and `p_device` and `workout_logs.saved_by` are removed. Needs migration
+  `20261204000000_workout_drop_device_check` **before** this build deploys. The previous build keeps
+  working with it, except that its `/api/health` reports the schema as behind (it still expects the
+  column) until this build is live. Builds before write ids cannot save a workout on it, so never
+  roll back further than that.
 - **Production schema gate on every PR**: a required `release/production-schema` commit status.
   PRs that change no migration or schema manifest pass automatically, through the base-branch
   `Release gate` workflow, when it can confirm their full file list. Others wait until the owner

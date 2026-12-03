@@ -199,10 +199,16 @@ another device, another tab, or a delayed request of the same screen. Nothing is
 Where the write came from plays no part.
 
 The refusal is not SQLSTATE 40001 because PostgREST 14 retries serialization failures without end,
-so the caller would never hear of it. `finish_workout()` without `p_operation` still has the check
-of the build before write ids (40001, and `p_device` against `saved_by`); no caller in this build
-uses it, and this build leaves `saved_by` null so that check can never match one of its writes. A
-later migration can remove both.
+so the caller would never hear of it. Both functions require a version and a write id; the device
+check of earlier builds (`p_device`, `saved_by`) is gone since
+`20261204000000_workout_drop_device_check`, and builds from before write ids cannot save on this
+schema.
+
+Members keep column `UPDATE` grants on `workout_logs`. Both functions are security invoker, so
+their row lock and update use the caller's own grants under RLS; without the grants they could not
+write. So a member can still change their own log through the Data API without a version. The app
+never does, and a trigger clears `saved_operation` on such a write, so it is never mistaken for the
+operation before it.
 
 Each open workout screen keeps its own draft in `localStorage`
 (`traingrid:workout:<session>:<screen>`), so one tab never replaces another's unsaved changes. A

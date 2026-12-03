@@ -20,6 +20,9 @@ insert into public.profiles (id, display_name) values
 insert into public.profiles (id, display_name, revoked_at) values
   ('00000000-0000-4000-8000-0000000000f3', 'Revoked', now());
 
+-- now() is fixed for the whole test transaction, so every log here stays at
+-- version now(), which each finish below builds on.
+
 -- q1's planned session, started.
 insert into public.scheduled_sessions (id, user_id, date, name, category, duration_minutes) values
   ('30000000-0000-4000-8000-0000000000f9', '00000000-0000-4000-8000-0000000000f1', '2026-11-25', 'Tempo run', 'running', 45);
@@ -35,17 +38,17 @@ select ok(
   'start_quick_workout runs as the caller (SECURITY INVOKER)'
 );
 select ok(
-  not (select prosecdef from pg_proc where oid = 'public.finish_workout(uuid, text, jsonb, text, timestamptz, text, timestamptz, uuid, uuid, uuid[])'::regprocedure),
+  not (select prosecdef from pg_proc where oid = 'public.finish_workout(uuid, text, jsonb, text, timestamptz, timestamptz, uuid, text, uuid[])'::regprocedure),
   'finish_workout runs as the caller (SECURITY INVOKER)'
 );
 select ok(
   not has_function_privilege('anon', 'public.start_quick_workout(uuid, date, text, text, text, jsonb)', 'execute')
-    and not has_function_privilege('anon', 'public.finish_workout(uuid, text, jsonb, text, timestamptz, text, timestamptz, uuid, uuid, uuid[])', 'execute'),
+    and not has_function_privilege('anon', 'public.finish_workout(uuid, text, jsonb, text, timestamptz, timestamptz, uuid, text, uuid[])', 'execute'),
   'anon can call neither'
 );
 select ok(
   has_function_privilege('authenticated', 'public.start_quick_workout(uuid, date, text, text, text, jsonb)', 'execute')
-    and has_function_privilege('authenticated', 'public.finish_workout(uuid, text, jsonb, text, timestamptz, text, timestamptz, uuid, uuid, uuid[])', 'execute'),
+    and has_function_privilege('authenticated', 'public.finish_workout(uuid, text, jsonb, text, timestamptz, timestamptz, uuid, text, uuid[])', 'execute'),
   'signed-in members can call both'
 );
 
@@ -117,7 +120,7 @@ select throws_ok(
   'another member''s session id reads as not found'
 );
 select throws_ok(
-  $$select public.finish_workout('30000000-0000-4000-8000-0000000000f1', 'kg', '{"version": 1, "items": []}', '', now(), 'Hijacked')$$,
+  $$select public.finish_workout('30000000-0000-4000-8000-0000000000f1', 'kg', '{"version": 1, "items": []}', '', now(), now(), gen_random_uuid(), 'Hijacked')$$,
   'P0002', null,
   'another member cannot finish or rename it'
 );
@@ -139,7 +142,7 @@ select set_config('request.jwt.claims',
   '{"sub": "00000000-0000-4000-8000-0000000000f1", "role": "authenticated"}', true);
 
 select throws_ok(
-  $$select public.finish_workout('30000000-0000-4000-8000-0000000000f1', 'kg', '{"version": 1, "items": []}', '', now(), repeat('x', 201))$$,
+  $$select public.finish_workout('30000000-0000-4000-8000-0000000000f1', 'kg', '{"version": 1, "items": []}', '', now(), now(), gen_random_uuid(), repeat('x', 201))$$,
   '23514', null,
   'a finish whose name cannot be saved fails as a whole'
 );
@@ -149,7 +152,7 @@ select is(
 );
 
 select is(
-  (public.finish_workout('30000000-0000-4000-8000-0000000000f1', 'kg', '{"version": 1, "items": []}', 'Good', now() + interval '1 day', 'Leg day')).status,
+  (public.finish_workout('30000000-0000-4000-8000-0000000000f1', 'kg', '{"version": 1, "items": []}', 'Good', now() + interval '1 day', now(), gen_random_uuid(), 'Leg day')).status,
   'completed', 'a member finishes and names their quick workout'
 );
 select results_eq(
@@ -163,13 +166,13 @@ select results_eq(
 );
 
 select is(
-  (public.finish_workout('30000000-0000-4000-8000-0000000000f1', 'kg', '{"version": 1, "items": []}', 'Edited', now(), 'Leg day')).finished_at,
+  (public.finish_workout('30000000-0000-4000-8000-0000000000f1', 'kg', '{"version": 1, "items": []}', 'Edited', now(), now(), gen_random_uuid(), 'Leg day')).finished_at,
   (select finished_at from public.workout_logs where session_id = '30000000-0000-4000-8000-0000000000f1'),
   'finishing again keeps the first finish time'
 );
 
 select is(
-  (public.finish_workout('30000000-0000-4000-8000-0000000000f9', 'kg', '{"version": 1, "items": []}', '', now(), 'Renamed')).status,
+  (public.finish_workout('30000000-0000-4000-8000-0000000000f9', 'kg', '{"version": 1, "items": []}', '', now(), now(), gen_random_uuid(), 'Renamed')).status,
   'completed', 'a planned workout finishes the same way'
 );
 select results_eq(
