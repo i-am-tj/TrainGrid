@@ -75,17 +75,33 @@ on 23 November without reaching production; the dry run in step 3 catches that.
 
 The `main` ruleset requires the `release/production-schema` status on every PR:
 
-- The **Release gate** workflow (`.github/workflows/release-gate.yml`) posts it on each push. A
+- The **Release gate** workflow (`.github/workflows/release-gate.yml`) posts it on each push,
+  when that push's CI run is requested and again when it completes. A
   PR that changes nothing under `supabase/migrations/` and leaves
   `lib/release/schema-manifest.json` alone passes at once. A PR that changes either gets
   `pending` until step 4 above. So does a PR whose full file list cannot be confirmed for the
-  commit being marked: a push during the check, or more than the 3,000 files the API lists.
+  commit being marked: a push during the check, or more than the 3,000 files the API lists. So
+  does a commit that is the head of several open PRs.
+- If CI does not start for a PR, the gate does not run and the status stays missing, which blocks
+  the PR. That happens with a merge conflict, `[skip ci]`, a broken `ci.yml`, or a first-time
+  fork contributor waiting for approval. Fix the cause or re-run CI. `release:gate` also posts
+  it.
+- The workflow's own runs belong to `main`, not to the PR. So a gate that crashed shows on the PR
+  only as a status still waiting; find its run under **Actions → Release gate**.
+- The workflow never replaces a result already on a commit, except `pending` with `success`. A
+  failure from `release:gate` stays until `release:gate` runs again or a new commit is pushed.
 - The status belongs to one commit. Pushing to the PR again, including merging `main` into it,
   makes a new commit that needs the gate again. Run it after the last push, not before.
 - The production secret key is used only on the owner's machine, by `release:gate` running from
   the release worktree, and only against the project pinned in `lib/release/production.ts`. The
-  workflow runs from `main` with a token that can only write statuses. It never checks out the
-  PR and has no production secret.
+  workflow runs from `main`'s copy of the file (`workflow_run`), with a token that can write only
+  statuses. It takes nothing but the commit from the PR's CI run, and gets the rest from GitHub's
+  API. It never checks out the PR and has no production secret. So a PR cannot change its own
+  gate, from a fork or not: a change to `release-gate.yml` counts only once merged, and a change
+  to `ci.yml` can at most stop the gate from starting.
+- GitHub blocks `pull_request_target`, which the gate used before, by default in public
+  repositories since 2 December 2026. `workflow_run` is just as privileged, so the same rule
+  holds: never check out or run the PR's code, or use its artifacts, in this workflow.
 - A production that cannot report its migration history, or a Data API that does not answer,
   fails the gate. "Could not check" never counts as up to date.
 - Anyone who can push a branch could also post the status by hand. The gate guards against

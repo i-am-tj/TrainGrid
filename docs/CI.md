@@ -15,9 +15,12 @@ and the test jobs use the fixed development keys of a local Supabase stack start
 `release/production-schema` commit status on every pull request to `main`. It passes a PR that
 changes no migration and no schema manifest, and leaves any other PR `pending` until the owner
 checks production with `npm run release:gate`
-([RELEASING.md](RELEASING.md#the-production-schema-gate)). It runs as `pull_request_target`
-from `main`'s copy of the file. Its token can write commit statuses, so it only lists the PR's
-changed file names and never checks out the PR.
+([RELEASING.md](RELEASING.md#the-production-schema-gate)). It runs as `workflow_run`, from
+`main`'s copy of the file, when a PR's `CI` run is requested and when it completes; keep the
+workflow's name `CI`, because the gate listens for it. Its token can write commit statuses, so it
+only lists the PR's changed file names and never checks out the PR. Because it runs from `main`,
+a PR that changes it cannot exercise it: `lib/release/gate.test.ts` runs its script, and the
+first PR after the merge is the first real run.
 
 [`scripts/ci-supabase-env.sh`](../scripts/ci-supabase-env.sh) reads the local stack's URL,
 publishable key and secret key from `supabase status` and hands them to the later steps. It
