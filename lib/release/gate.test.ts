@@ -1,5 +1,5 @@
-import { execFileSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -9,7 +9,8 @@ import type { SchemaShape } from "./schema";
 import manifest from "./schema-manifest.json";
 
 const expected = manifest as SchemaShape;
-const workflow = readFileSync(path.join(__dirname, "../../.github/workflows/release-gate.yml"), "utf8");
+const workflows = path.join(__dirname, "../../.github/workflows");
+const workflow = readFileSync(path.join(workflows, "release-gate.yml"), "utf8");
 
 describe("gateDecision", () => {
   it("passes a production that has everything, or more", () => {
@@ -70,8 +71,8 @@ describe("where the gate may run and what it may check", () => {
 });
 
 /**
- * Runs the workflow's own shell step with a stand-in `gh` that serves the PR
- * state and file list and records what would be posted.
+ * Runs the workflow's own shell step with a stand-in `gh` that serves the open
+ * PRs, the PR state and file list, and records what would be posted.
  */
 describe("the Release gate workflow", () => {
   const sha = "c".repeat(40);
@@ -97,15 +98,22 @@ describe("the Release gate workflow", () => {
     files,
     states = [`${sha}\t${files.length}`, `${sha}\t${files.length}`],
     existing = "",
+    open = [`${"e".repeat(40)}\t41`, `${sha}\t42`],
+    failing = "",
   }: {
     files: string[];
     states?: string[];
     existing?: string;
+    /** Open PRs to main, as "head sha<TAB>number". */
+    open?: string[];
+    /** Fails every `gh` call whose arguments contain this. */
+    failing?: string;
   }) {
     const dir = mkdtempSync(path.join(tmpdir(), "release-gate-"));
     dirs.push(dir);
     writeFileSync(path.join(dir, "files.tsv"), files.length ? `${files.join("\n")}\n` : "");
     states.forEach((state, i) => writeFileSync(path.join(dir, `state${i + 1}`), `${state}\n`));
+    writeFileSync(path.join(dir, "open.tsv"), open.map((line) => `${line}\n`).join(""));
     writeFileSync(path.join(dir, "existing"), existing ? `${existing}\n` : "\n");
     writeFileSync(
       path.join(dir, "gh"),
@@ -113,27 +121,29 @@ describe("the Release gate workflow", () => {
         "#!/usr/bin/env bash",
         "set -eu",
         'd="$FAKE_GH_DIR"',
+        'if [ -n "$FAKE_GH_FAILS" ]; then case "$*" in *"$FAKE_GH_FAILS"*) echo "HTTP 502" >&2; exit 1 ;; esac; fi',
         'case "$*" in',
         '  *"--method POST"*) printf "%s\\n" "$*" >> "$d/posts" ;;',
         '  *"/files"*) cat "$d/files.tsv" ;;',
         '  *"/statuses"*) cat "$d/existing" ;;',
-        '  *"/pulls/"*) n=$(( $(cat "$d/calls" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$d/calls"; cat "$d/state$n" ;;',
+        '  *"/pulls?state=open&base=main&per_page=100"*) cat "$d/open.tsv" ;;',
+        '  *"/pulls/42"*) n=$(( $(cat "$d/calls" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$d/calls"; cat "$d/state$n" ;;',
         '  *) echo "unexpected gh $*" >&2; exit 1 ;;',
         "esac",
       ].join("\n"),
     );
     chmodSync(path.join(dir, "gh"), 0o755);
     writeFileSync(path.join(dir, "step.sh"), runStep(workflow));
-    const output = execFileSync("bash", [path.join(dir, "step.sh")], {
+    const result = spawnSync("bash", [path.join(dir, "step.sh")], {
       encoding: "utf8",
       env: {
         NODE_ENV: "test",
         PATH: `${dir}:${process.env.PATH}`,
         FAKE_GH_DIR: dir,
+        FAKE_GH_FAILS: failing,
         RUNNER_TEMP: dir,
         GH_TOKEN: "test",
         REPO: "owner/repo",
-        PR: "42",
         SHA: sha,
         CONTEXT: GATE_CONTEXT,
       },
@@ -144,7 +154,8 @@ describe("the Release gate workflow", () => {
     } catch {
       // Nothing posted.
     }
-    return { output, posts };
+    if (!failing) expect(result.status, result.stderr).toBe(0);
+    return { output: result.stdout, posts, status: result.status };
   }
 
   it("passes a PR that touches no schema file", () => {
@@ -192,13 +203,57 @@ describe("the Release gate workflow", () => {
     expect(output).toContain("already success");
   });
 
+  it("marks only a commit that is the head of an open PR to main", () => {
+    const { posts, output } = simulate({ files: ["docs/a.md\t"], open: [`${"e".repeat(40)}\t41`] });
+    expect(posts).toBe("");
+    expect(output).toContain("nothing to mark");
+    expect(simulate({ files: ["docs/a.md\t"], open: [] }).posts).toBe("");
+  });
+
+  it("holds a commit that several open PRs share", () => {
+    const { posts } = simulate({ files: ["docs/a.md\t"], open: [`${sha}\t42`, `${sha}\t43`] });
+    expect(posts).toContain("state=pending");
+    expect(posts).toContain("release:gate -- 42");
+  });
+
+  it("posts nothing, and fails, when GitHub cannot be read", () => {
+    for (const failing of ["/pulls?state=open", "/pulls/42 ", "/pulls/42/files"]) {
+      const { posts, status } = simulate({ files: ["docs/a.md\t"], failing });
+      expect(posts, failing).toBe("");
+      expect(status, failing).not.toBe(0);
+    }
+  });
+
+  it("is triggered by the CI workflow's PR runs, from main's copy of the file", () => {
+    const trigger = /^on:\n((?:[ ].*\n)+)/m.exec(workflow)![1].replace(/^\s*#.*\n/gm, "");
+    expect(trigger).toBe("  workflow_run:\n    workflows: [CI]\n    types: [requested, completed]\n");
+    expect(workflow).toContain("if: github.event.workflow_run.event == 'pull_request'");
+    // If CI is renamed, or no longer runs on PRs to main, this gate stops.
+    const named = readdirSync(workflows).filter((file) =>
+      /^name: CI$/m.test(readFileSync(path.join(workflows, file), "utf8")),
+    );
+    expect(named).toEqual(["ci.yml"]);
+    expect(readFileSync(path.join(workflows, "ci.yml"), "utf8")).toMatch(/^ {2}pull_request:\n {4}branches: \[main\]$/m);
+  });
+
+  it("takes only the commit from the CI run, and has only the permissions it needs", () => {
+    const expressions = [...workflow.matchAll(/\$\{\{\s*(.*?)\s*\}\}/g)].map((match) => match[1]);
+    expect([...new Set(expressions)].sort()).toEqual([
+      "github.event.workflow_run.head_sha",
+      "github.repository",
+      "github.token",
+    ]);
+    expect(runStep(workflow)).not.toContain("${{");
+    expect(/^permissions:\n((?:[ ].*\n)+)/m.exec(workflow)![1]).toBe("  pull-requests: read\n  statuses: write\n");
+    expect(workflow.match(/permissions:/g)).toHaveLength(1);
+  });
+
   it("agrees with isSchemaPath and never checks out the PR", () => {
     const awk = /index\(path, "([^"]+)"\) == 1 \|\| path == "([^"]+)"/.exec(workflow)!;
     for (const file of ["supabase/migrations/x.sql", "lib/release/schema-manifest.json", "supabase/seed.sql"]) {
       expect(file.startsWith(awk[1]) || file === awk[2], file).toBe(isSchemaPath(file));
     }
     expect(workflow).toContain(`CONTEXT: ${GATE_CONTEXT}`);
-    expect(workflow).toContain("pull_request_target");
-    expect(workflow).not.toMatch(/actions\/checkout|secrets\./);
+    expect(workflow).not.toMatch(/\buses:|secrets\.|git (fetch|clone|checkout)|download-artifact|gh run download/);
   });
 });

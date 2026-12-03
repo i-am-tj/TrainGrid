@@ -7,29 +7,39 @@
 # Automatic success needs a complete file list for the exact commit being
 # marked. Anything less stays pending.
 #
-# pull_request_target runs this file as it is on main, with a token that can
-# write commit statuses. It must never check out or run the PR's code: it only
-# lists the PR's changed file names through the API. No production secret is
-# available here or needed. lib/release/gate.test.ts runs this script with a
-# stand-in `gh`.
+# workflow_run runs this file as it is on main, with a token that can write
+# commit statuses. It must never check out or run the PR's code: it only lists
+# the PR's changed file names through the API. No production secret is available
+# here or needed. lib/release/gate.test.ts runs this script with a stand-in `gh`.
+#
+# A CI run says only that a commit may need marking. A PR can change its own CI
+# run, so nothing else from the run is used (not its branch, result, artifacts
+# or PR list): the PR is looked up by commit, and the API decides the rest. If
+# CI does not run for a PR, no status is posted and the PR stays blocked.
+#
+# It used to run on pull_request_target, which GitHub has blocked by default in
+# public repositories since 2 December 2026.
 name: Release gate
 
 on:
-  pull_request_target:
-    branches: [main]
-    types: [opened, synchronize, reopened]
+  workflow_run:
+    workflows: [CI]
+    # requested: at once. completed: again after a re-run, which is not "requested".
+    types: [requested, completed]
 
 permissions:
   pull-requests: read
   statuses: write
 
 concurrency:
-  group: release-gate-${{ github.event.pull_request.number }}
+  group: release-gate-${{ github.event.workflow_run.head_sha }}
   cancel-in-progress: true
 
 jobs:
   schema:
     name: Production schema gate
+    # CI also runs on pushes to main, which have no PR to mark.
+    if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -37,13 +47,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
           CONTEXT: release/production-schema
         run: |
           set -euo pipefail
           tab=$'\t'
           files="${RUNNER_TEMP}/release-gate-files.tsv"
+
+          # The open PRs to main whose head is this commit, from forks or not.
+          open="$(gh api --paginate "repos/${REPO}/pulls?state=open&base=main&per_page=100" \
+            --jq '.[] | [.head.sha, .number] | @tsv')"
+          prs="$(awk -F'\t' -v sha="${SHA}" '$1 == sha { print $2 }' <<< "${open}")"
+          if [ -z "${prs}" ]; then
+            echo "No open PR to main has ${SHA} as its head; nothing to mark."
+            exit 0
+          fi
+          PR="${prs%%$'\n'*}"
 
           # The PR's head commit and changed-file count, as one "sha<TAB>count" line.
           pr_state() { gh api "repos/${REPO}/pulls/${PR}" --jq '[.head.sha, .changed_files] | @tsv'; }
@@ -72,7 +91,10 @@ jobs:
           schema_change="${counts##*"${tab}"}"
           expected="${after##*"${tab}"}"
 
-          if [ "${schema_change}" = "1" ]; then
+          if [ "${prs}" != "${PR}" ]; then
+            state=pending
+            description="Several open PRs share this commit; run npm run release:gate -- ${PR}"
+          elif [ "${schema_change}" = "1" ]; then
             state=pending
             description="Schema change: apply its migration, then run npm run release:gate -- ${PR}"
           elif [ "${listed}" != "${expected}" ] || [ "${before##*"${tab}"}" != "${expected}" ]; then

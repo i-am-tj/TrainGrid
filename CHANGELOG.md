@@ -260,8 +260,9 @@ in the app at `/whats-new`.
   migration `20261203000000_workout_write_operations` **before** this build deploys; the previous
   build keeps working with it, and its device check can be removed by a later migration.
 - **Production schema gate on every PR**: a required `release/production-schema` commit status.
-  PRs that change no migration or schema manifest pass automatically, through the base-branch
-  `Release gate` workflow, when it can confirm their full file list. Others wait until the owner
+  PRs that change no migration or schema manifest pass automatically, through the `Release gate`
+  workflow, which runs from `main` after each PR's CI run (`workflow_run`; GitHub blocks
+  `pull_request_target` in public repositories since 2 December 2026), when it can confirm their full file list. Others wait until the owner
   runs `npm run release:gate -- <PR>` from a separate checkout of `main`. It checks the pinned
   production project (`lib/release/production.ts`) against that commit's manifest with the secret
   key, which stays in the owner's terminal. `/api/health?ready` answers `503` when the schema cannot be confirmed; plain
