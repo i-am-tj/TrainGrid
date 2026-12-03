@@ -105,14 +105,19 @@ jobs:
             description="No migration or schema manifest change"
           fi
 
-          if [ "${state}" = "pending" ]; then
-            # Keep a result the owner already posted on this exact commit.
-            existing="$(gh api "repos/${REPO}/commits/${SHA}/statuses" --jq "[.[] | select(.context == \"${CONTEXT}\")][0].state // \"\"")"
-            if [ -n "${existing}" ]; then
-              echo "${CONTEXT} is already ${existing} on ${SHA}."
+          # Keep a result already on this exact commit: the owner may have posted it
+          # since the last run. Only success over pending replaces anything. GitHub
+          # lists statuses newest first; every page is read, whatever else posted.
+          existing="$(gh api --paginate "repos/${REPO}/commits/${SHA}/statuses?per_page=100" \
+            --jq ".[] | select(.context == \"${CONTEXT}\") | .state")"
+          existing="${existing%%$'\n'*}"
+          case "${state}:${existing}" in
+            success: | pending: | success:pending) ;;
+            *)
+              echo "${CONTEXT} is already ${existing} on ${SHA}; not replaced by ${state} (${description})."
               exit 0
-            fi
-          fi
+              ;;
+          esac
           gh api --method POST "repos/${REPO}/statuses/${SHA}" --silent \
             -f state="${state}" -f context="${CONTEXT}" -f description="${description}"
           echo "${CONTEXT}: ${state} (${description})"

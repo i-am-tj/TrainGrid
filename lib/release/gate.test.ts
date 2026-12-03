@@ -103,6 +103,7 @@ describe("the Release gate workflow", () => {
   }: {
     files: string[];
     states?: string[];
+    /** The gate's statuses already on the commit, newest first, one per line. */
     existing?: string;
     /** Open PRs to main, as "head sha<TAB>number". */
     open?: string[];
@@ -114,7 +115,7 @@ describe("the Release gate workflow", () => {
     writeFileSync(path.join(dir, "files.tsv"), files.length ? `${files.join("\n")}\n` : "");
     states.forEach((state, i) => writeFileSync(path.join(dir, `state${i + 1}`), `${state}\n`));
     writeFileSync(path.join(dir, "open.tsv"), open.map((line) => `${line}\n`).join(""));
-    writeFileSync(path.join(dir, "existing"), existing ? `${existing}\n` : "\n");
+    writeFileSync(path.join(dir, "existing"), existing ? `${existing}\n` : "");
     writeFileSync(
       path.join(dir, "gh"),
       [
@@ -194,13 +195,29 @@ describe("the Release gate workflow", () => {
     expect(simulate({ files: ["docs/a.md\t"], states: [`${sha}\t1`, `${other}\t1`] }).posts).toBe("");
   });
 
-  it("keeps a result the owner already posted on the commit", () => {
-    const { posts, output } = simulate({
-      files: ["supabase/migrations/20261201000000_example.sql\t"],
-      existing: "success",
-    });
-    expect(posts).toBe("");
-    expect(output).toContain("already success");
+  it("never replaces a result already on the commit, except pending with success", () => {
+    const plain = ["docs/a.md\t"];
+    const schema = ["supabase/migrations/20261201000000_example.sql\t"];
+    for (const [files, existing] of [
+      [plain, "failure"],
+      [plain, "error"],
+      [plain, "success"],
+      [schema, "failure"],
+      [schema, "error"],
+      [schema, "success"],
+      [schema, "pending"],
+    ] as const) {
+      const { posts, output } = simulate({ files: [...files], existing });
+      expect(posts, `${files[0]} over ${existing}`).toBe("");
+      expect(output).toContain(`already ${existing}`);
+    }
+    expect(simulate({ files: plain, existing: "pending" }).posts).toContain("state=success");
+  });
+
+  it("goes by the newest result on the commit", () => {
+    const files = ["docs/a.md\t"];
+    expect(simulate({ files, existing: "failure\npending" }).posts).toBe("");
+    expect(simulate({ files, existing: "pending\nfailure" }).posts).toContain("state=success");
   });
 
   it("marks only a commit that is the head of an open PR to main", () => {
@@ -217,10 +234,12 @@ describe("the Release gate workflow", () => {
   });
 
   it("posts nothing, and fails, when GitHub cannot be read", () => {
-    for (const failing of ["/pulls?state=open", "/pulls/42 ", "/pulls/42/files"]) {
-      const { posts, status } = simulate({ files: ["docs/a.md\t"], failing });
-      expect(posts, failing).toBe("");
-      expect(status, failing).not.toBe(0);
+    for (const file of ["docs/a.md\t", "supabase/migrations/20261201000000_example.sql\t"]) {
+      for (const failing of ["/pulls?state=open", "/pulls/42 ", "/pulls/42/files", `/commits/${sha}/statuses`]) {
+        const { posts, status } = simulate({ files: [file], failing });
+        expect(posts, failing).toBe("");
+        expect(status, failing).not.toBe(0);
+      }
     }
   });
 

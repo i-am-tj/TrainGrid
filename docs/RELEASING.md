@@ -86,6 +86,10 @@ The `main` ruleset requires the `release/production-schema` status on every PR:
   the PR. That happens with a merge conflict, `[skip ci]`, a broken `ci.yml`, or a first-time
   fork contributor waiting for approval. Fix the cause or re-run CI. `release:gate` also posts
   it.
+- The workflow's own runs belong to `main`, not to the PR. So a gate that crashed shows on the PR
+  only as a status still waiting; find its run under **Actions → Release gate**.
+- The workflow never replaces a result already on a commit, except `pending` with `success`. A
+  failure from `release:gate` stays until `release:gate` runs again or a new commit is pushed.
 - The status belongs to one commit. Pushing to the PR again, including merging `main` into it,
   makes a new commit that needs the gate again. Run it after the last push, not before.
 - The production secret key is used only on the owner's machine, by `release:gate` running from
