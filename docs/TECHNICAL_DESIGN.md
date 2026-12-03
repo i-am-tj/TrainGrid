@@ -207,7 +207,11 @@ later migration can remove both.
 Each open workout screen keeps its own draft in `localStorage`
 (`traingrid:workout:<session>:<screen>`), so one tab never replaces another's unsaved changes. A
 screen that opens takes over the latest unsaved draft (from a reload, a closed tab, or the single
-`traingrid:workout:<session>` draft of earlier builds) and settles it by the same rules.
+`traingrid:workout:<session>` draft of earlier builds) and settles it by the same rules. Each
+screen holds a Web Lock named after its draft, which the browser releases when the screen goes
+away; a draft whose lock is held belongs to a screen still open, which sends it itself, and is left
+alone. Where Web Locks are unavailable every draft can be taken over, and the version check still
+makes the second write ask.
 
 ### Library list
 

@@ -192,29 +192,32 @@ export function WorkoutPlayer({
       setUnit(readPreference("weight-unit", WEIGHT_UNITS, "kg"));
       return;
     }
+    /* eslint-enable react-hooks/set-state-in-effect */
+    const left = new AbortController();
     // Unsaved changes are sent, unless somebody else saved since, in which
     // case the member chooses.
-    const kept = autosave.restore(log);
-    if (!kept) return;
-    const { draft } = kept;
-    if (kept.show) {
-      const restored = align(draft.entries);
-      setPlans(restored.exercises);
-      setEntries(restored.entries);
-      setUnit(draft.unit);
-      setNotes(draft.notes);
-      const index = Math.max(0, firstOpenExercise(restored.entries));
-      setCurrent(index);
-      setFocused(firstOpen(restored.entries.items[index]?.sets ?? []));
-      // Already on TrainGrid: nothing to save.
-      if (kept.saved) autosave.adopt({ unit: draft.unit, entries: restored.entries, notes: draft.notes }, draft.base!);
-      // Changes made after a finish: back to the sets, where saving shows.
-      else if (log.status === "completed") setPhase("active");
-    }
-    if (log.status === "in_progress" && draft.restEndsAt && draft.restEndsAt > Date.now()) {
-      setRest({ endsAt: draft.restEndsAt, total: draft.restTotal ?? 60, label: null });
-    }
-    /* eslint-enable react-hooks/set-state-in-effect */
+    void autosave.restore(log, left.signal).then((kept) => {
+      if (!kept) return;
+      const { draft } = kept;
+      if (kept.show) {
+        const restored = align(draft.entries);
+        setPlans(restored.exercises);
+        setEntries(restored.entries);
+        setUnit(draft.unit);
+        setNotes(draft.notes);
+        const index = Math.max(0, firstOpenExercise(restored.entries));
+        setCurrent(index);
+        setFocused(firstOpen(restored.entries.items[index]?.sets ?? []));
+        // Already on TrainGrid: nothing to save.
+        if (kept.saved) autosave.adopt({ unit: draft.unit, entries: restored.entries, notes: draft.notes }, draft.base!);
+        // Changes made after a finish: back to the sets, where saving shows.
+        else if (log.status === "completed") setPhase("active");
+      }
+      if (log.status === "in_progress" && draft.restEndsAt && draft.restEndsAt > Date.now()) {
+        setRest({ endsAt: draft.restEndsAt, total: draft.restTotal ?? 60, label: null });
+      }
+    });
+    return () => left.abort();
     // Once, on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

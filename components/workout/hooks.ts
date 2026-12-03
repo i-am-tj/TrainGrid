@@ -63,6 +63,24 @@ function readDrafts(sessionId: string): Array<WorkoutDraft & { key: string }> {
   });
 }
 
+/**
+ * The drafts whose screens are still open, in this tab or another: each open
+ * screen holds a lock named after its draft, which the browser releases when
+ * the screen closes, reloads or crashes. Empty where locks are unsupported or
+ * blocked.
+ */
+async function draftsInUse(): Promise<Set<string>> {
+  try {
+    const { held } = await navigator.locks.query();
+    return new Set((held ?? []).flatMap(({ name }) => name ?? []));
+  } catch {
+    return new Set();
+  }
+}
+
+/** How long a screen that just closed (a reload) may take to let go of its draft. */
+const RELEASE_MS = 300;
+
 /** The workout was discarded: nothing kept for it matters any more. */
 export function clearWorkoutDrafts(sessionId: string) {
   for (const { key } of readDrafts(sessionId)) removeDraft(key);
@@ -162,6 +180,22 @@ export function useAutosave({
   // which takes over the draft (restore).
   const screen = useRef<string | null>(null);
   const ownKey = useCallback(() => draftKey(sessionId, (screen.current ??= crypto.randomUUID())), [sessionId]);
+
+  // While this screen is open, its draft is its own: no other screen takes it over.
+  useEffect(() => {
+    const closed = new AbortController();
+    try {
+      navigator.locks
+        .request(ownKey(), { signal: closed.signal }, () => {
+          if (closed.signal.aborted) return;
+          return new Promise<void>((release) => closed.signal.addEventListener("abort", () => release()));
+        })
+        .catch(() => undefined);
+    } catch {
+      // Not supported: drafts are taken over as if every other screen were closed.
+    }
+    return () => closed.abort();
+  }, [ownKey]);
 
   /** Keeps everything this screen has. */
   const keep = useCallback(
@@ -329,11 +363,24 @@ export function useAutosave({
   /**
    * Takes over the draft this browser kept for the workout, if any, and
    * starts saving from it (restorePlan). Returns it, with whether its values
-   * are to be shown instead of the page's.
+   * are to be shown instead of the page's. Drafts of screens still open are
+   * left to them: they send their own changes, and sending them from here too
+   * would make each other's writes conflicts.
    */
   const restore = useCallback(
-    (server: WorkoutLog): { draft: WorkoutDraft; show: boolean; saved: boolean } | null => {
-      const drafts = readDrafts(sessionId);
+    async (
+      server: WorkoutLog,
+      signal: AbortSignal,
+    ): Promise<{ draft: WorkoutDraft; show: boolean; saved: boolean } | null> => {
+      let inUse = await draftsInUse();
+      if (readDrafts(sessionId).some((draft) => draft.key !== ownKey() && inUse.has(draft.key) && !isSettled(draft, server))) {
+        // Still open, or the screen this one replaces, not quite gone.
+        await new Promise((resolve) => window.setTimeout(resolve, RELEASE_MS));
+        inUse = await draftsInUse();
+      }
+      // Already changed here meanwhile: those changes stay, and the draft waits for the next time.
+      if (signal.aborted || dirty.current || running.current || base.current !== server.updatedAt) return null;
+      const drafts = readDrafts(sessionId).filter(({ key }) => key === ownKey() || !inUse.has(key));
       const picked = pickDraft(drafts, server);
       if (!picked) return null;
       const { key, ...draft } = picked;

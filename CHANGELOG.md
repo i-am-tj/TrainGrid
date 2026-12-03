@@ -26,8 +26,10 @@ in the app at `/whats-new`.
   open on another device, or in another tab of the same browser, the second no longer overwrites
   the first, whether it saves or finishes. It asks which version to keep, and
   a phone that reopens a workout with sets it never saved asks the same before replacing newer
-  ones. Sets one tab has not saved yet are no longer replaced by another tab’s. A save that
-  reached TrainGrid when your phone lost its signal is still recognised as its own.
+  ones. Sets one tab has not saved yet are no longer replaced by another tab’s, and opening
+  a second tab no longer sends the first one’s sets for it, which could make the first ask which
+  version to keep. A save that reached TrainGrid when your phone lost its signal is still
+  recognised as its own.
 - **No half-started workouts**: if the connection drops just as you tap **Start a workout**,
   trying again opens the workout that started instead of making a second one, and a failed start
   leaves nothing behind. Finishing a quick workout saves it and its name together, so it is never
