@@ -27,7 +27,7 @@ import type { WorkoutLog, WorkoutProgress } from "./model";
 export type WorkoutActionResult<T> =
   | { ok: true; value: T }
   | { ok: false; reason: "invalid" | "not_found" | "failed" }
-  /** Saved from another device since this one last saw it; `latest` is that version. */
+  /** Saved somewhere else (another tab or device) since this screen last saw it; `latest` is that version. */
   | { ok: false; reason: "conflict"; latest: WorkoutLog };
 
 async function attempt<T>(run: () => Promise<T>): Promise<WorkoutActionResult<T>> {
@@ -50,21 +50,20 @@ function revalidateMemberPages() {
 export async function startWorkoutAction(
   sessionId: string,
   progress: WorkoutProgress,
-  device: string,
 ): Promise<WorkoutActionResult<WorkoutLog>> {
   const { db, userId } = await memberData();
-  const result = await attempt(() => startWorkout(db, userId, sessionId, progress, device));
+  const result = await attempt(() => startWorkout(db, userId, sessionId, progress));
   if (result.ok) revalidateMemberPages();
   return result;
 }
 
-/** The version this device last saw and its own id: see WriteCheck. */
-export type WorkoutWriteCheck = { expectedUpdatedAt: string; device: string };
+/** The version this write builds on, its own id, and the sender's unconfirmed writes before it: see WriteCheck. */
+export type WorkoutWriteCheck = { expectedUpdatedAt: string; operation: string; after: string[] };
 
 /**
- * Saves progress unless another device saved since this one last saw the log.
- * Returns the new version, or a conflict with the newer log. A missing check
- * is refused as invalid, never treated as "overwrite".
+ * Saves progress unless the log was saved somewhere else since this screen
+ * last saw it. Returns the new version, or a conflict with the newer log. A
+ * missing version is refused as invalid, never treated as "overwrite".
  */
 export async function saveWorkoutAction(
   sessionId: string,
@@ -75,16 +74,20 @@ export async function saveWorkoutAction(
   return attempt(() => saveWorkout(db, userId, sessionId, progress, required(check)));
 }
 
-/** From the client, so possibly missing: null fields fail validation. */
+/**
+ * From the client, so possibly missing: a null version fails validation. A
+ * screen opened before writes had ids sends no operation; its version is
+ * still checked.
+ */
 function required(check: WorkoutWriteCheck | undefined) {
-  return { expectedUpdatedAt: check?.expectedUpdatedAt ?? null, device: check?.device ?? null };
+  return { expectedUpdatedAt: check?.expectedUpdatedAt ?? null, operation: check?.operation, after: check?.after };
 }
 
 /**
  * Finishes the workout. For a quick workout, `name` is the name the member
  * gave it at the finish, and the session records the time actually trained,
  * in the same transaction as the finish. Like a save, it does not overwrite
- * another device's newer save.
+ * a newer save from somewhere else.
  */
 export async function finishWorkoutAction(
   sessionId: string,
@@ -94,7 +97,7 @@ export async function finishWorkoutAction(
   name?: string,
 ): Promise<WorkoutActionResult<WorkoutLog>> {
   const { db, userId } = await memberData();
-  const result = await attempt(() => finishWorkout(db, userId, sessionId, progress, finishedAt, name, required(check)));
+  const result = await attempt(() => finishWorkout(db, userId, sessionId, progress, finishedAt, required(check), name));
   if (result.ok) revalidateMemberPages();
   return result;
 }

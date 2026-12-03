@@ -1,6 +1,7 @@
--- Finishing a workout refuses a log saved from another device since the
--- caller last saw it, instead of overwriting it. A device's own earlier save
--- (its reply lost) is not a conflict.
+-- The finish of builds before write ids (no p_operation): it refuses a log
+-- saved from another device since the caller last saw it, instead of
+-- overwriting it, and a device's own earlier save (its reply lost) is not a
+-- conflict. Builds with write ids: 20_workout_write_operations.
 -- Run with: npm run db:test
 --
 --   w1: active member with a workout under way
@@ -29,7 +30,7 @@ select is(
   'the finish without a version check is gone'
 );
 select ok(
-  not (select prosecdef from pg_proc where oid = 'public.finish_workout(uuid, text, jsonb, text, timestamptz, text, timestamptz, uuid)'::regprocedure),
+  not (select prosecdef from pg_proc where oid = 'public.finish_workout(uuid, text, jsonb, text, timestamptz, text, timestamptz, uuid, uuid, uuid[])'::regprocedure),
   'finish_workout still runs as the caller (SECURITY INVOKER)'
 );
 select ok(

@@ -13,6 +13,7 @@ import {
   type WorkoutLog,
   type WorkoutProgress,
 } from "@/lib/workouts/model";
+import { MAX_AFTER } from "@/lib/workouts/writes";
 import { DataError, type Db } from "./model";
 import { categorySchema, idSchema, isoDateSchema } from "./schemas";
 import { validate } from "./validate";
@@ -21,59 +22,68 @@ import { validate } from "./validate";
  * The signed-in member's workout logs: one per scheduled session.
  *
  * Every query is narrowed to `user_id = userId` here AND restricted by Row
- * Level Security (own rows, active membership). The two database functions
- * (start_quick_workout, finish_workout) run as the caller under the same
- * policies and act only on the caller's rows. `userId` comes from the
+ * Level Security (own rows, active membership). The database functions
+ * (start_quick_workout, save_workout, finish_workout) run as the caller under
+ * the same policies and act only on the caller's rows. `userId` comes from the
  * verified session only. The owner is never written from here: the column
  * defaults to the caller in the database.
  */
 
-const LOG_COLUMNS = "id, session_id, status, started_at, finished_at, unit, entries, notes, updated_at, saved_by";
+const LOG_COLUMNS = "id, session_id, status, started_at, finished_at, unit, entries, notes, updated_at";
 
 type LogRow = Pick<
   Tables<"workout_logs">,
   "id" | "session_id" | "status" | "started_at" | "finished_at" | "unit" | "entries" | "notes" | "updated_at"
-> &
-  // Read for the workout screen; the data export leaves it out.
-  Partial<Pick<Tables<"workout_logs">, "saved_by">>;
+>;
 
 const NOT_FOUND = () => new DataError("not_found", "Workout not found.");
 
 /**
- * The workout was saved from another device after this one last saw it.
- * Carries that newer version, so the member can choose which one to keep.
+ * The workout was saved somewhere else (another tab or device) after the
+ * sender last saw it. Carries that newer version, so the member can choose
+ * which one to keep.
  */
 export class WorkoutConflictError extends Error {
   constructor(readonly latest: WorkoutLog) {
-    super("The workout was changed on another device.");
+    super("The workout was changed somewhere else.");
     this.name = "WorkoutConflictError";
   }
 }
 
 /**
- * How a write checks that it is not overwriting another device's save.
+ * How a write checks that it is not overwriting somebody else's save.
  *
- *   expectedUpdatedAt  the log's version (`updated_at`) as the device last saw it
- *   device             the device's own random id, recorded as `saved_by`
+ *   expectedUpdatedAt  the log's version (`updated_at`) the write builds on
+ *   operation          the write's own random id, recorded as `saved_operation`
+ *   after              ids of the sender's earlier writes on that version whose
+ *                      replies never arrived
  *
- * The write applies if the log is still at that version, or if this device
- * made the last save (its own save whose reply was lost). Otherwise it throws
- * WorkoutConflictError with the newer log. The app always sends both; leaving
- * them out writes unconditionally.
+ * The write applies if the log is still at that version, or if its last write
+ * is one of `after`: the sender's own, so nothing of anybody else's is lost.
+ * If its last write is this very operation with the same content, it is a
+ * retry and changes nothing. Otherwise it throws WorkoutConflictError with
+ * the newer log.
  */
-export type WriteCheck = { expectedUpdatedAt?: unknown; device?: unknown };
+export type WriteCheck = { expectedUpdatedAt: unknown; operation?: unknown; after?: unknown };
 
-/** A version the server handed out (`updated_at`), sent back unchanged. It goes into a filter, so only this shape. */
+/** A version the server handed out (`updated_at`), sent back unchanged. */
 const versionSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/, "Unknown version.");
 
-function writeCheck(raw: WriteCheck | undefined): { expected?: string; device?: string } {
+const afterSchema = z.array(idSchema).max(MAX_AFTER);
+
+function writeCheck(raw: WriteCheck) {
   return {
-    expected: raw?.expectedUpdatedAt === undefined ? undefined : validate(versionSchema, raw.expectedUpdatedAt),
-    device: raw?.device === undefined ? undefined : validate(idSchema, raw.device),
+    p_expected_updated_at: validate(versionSchema, raw.expectedUpdatedAt),
+    // A write without an id cannot be recognised if it is sent again, but is checked the same.
+    p_operation: raw.operation === undefined ? crypto.randomUUID() : validate(idSchema, raw.operation),
+    p_after: raw.after === undefined ? [] : validate(afterSchema, raw.after),
   };
 }
+
+/** What save_workout and finish_workout refuse a stale write with. */
+const STALE_WRITE = "PT409";
 
 /** After a refused write: the log as it is now, or not found. */
 async function conflictOrNotFound(db: Db, userId: string, id: string): Promise<never> {
@@ -107,7 +117,6 @@ export function logFromRow(row: LogRow): WorkoutLog {
     entries: entriesFromJson(row.entries),
     notes: row.notes,
     updatedAt: row.updated_at,
-    ...(row.saved_by === undefined ? {} : { savedBy: row.saved_by }),
   };
 }
 
@@ -140,11 +149,9 @@ export async function startWorkout(
   userId: string,
   rawSessionId: unknown,
   input: WorkoutProgress,
-  rawDevice?: unknown,
 ): Promise<WorkoutLog> {
   const id = sessionId(rawSessionId);
   const parsed = validate(workoutProgressSchema, input);
-  const { device } = writeCheck({ device: rawDevice });
 
   const existing = await getWorkoutLog(db, userId, id);
   if (existing) return existing;
@@ -156,7 +163,6 @@ export async function startWorkout(
       unit: parsed.unit,
       entries: entriesToJson(parsed.entries),
       notes: parsed.notes,
-      ...(device === undefined ? {} : { saved_by: device }),
     })
     .select(LOG_COLUMNS)
     .single();
@@ -174,40 +180,30 @@ export async function startWorkout(
 }
 
 /**
- * Saves progress (sets, unit, notes). Returns the new version (`updated_at`).
- * With `check`, refuses to overwrite another device's newer save (WriteCheck).
+ * Saves progress (sets, unit, notes) on top of the version in `check` and
+ * returns the new version (`updated_at`). Refuses to overwrite a newer save
+ * from somewhere else (WriteCheck).
  */
 export async function saveWorkout(
   db: Db,
   userId: string,
   rawSessionId: unknown,
   input: WorkoutProgress,
-  check?: WriteCheck,
+  check: WriteCheck,
 ): Promise<string> {
   const id = sessionId(rawSessionId);
   const parsed = validate(workoutProgressSchema, input);
-  const { expected, device } = writeCheck(check);
-  let query = db
-    .from("workout_logs")
-    .update({
-      unit: parsed.unit,
-      entries: entriesToJson(parsed.entries),
-      notes: parsed.notes,
-      ...(device === undefined ? {} : { saved_by: device }),
-    })
-    .eq("session_id", id)
-    .eq("user_id", userId);
-  if (expected !== undefined) {
-    // Both values are validated above (a timestamp and a uuid), so they are safe in the filter.
-    query = device === undefined
-      ? query.eq("updated_at", expected)
-      : query.or(`updated_at.eq."${expected}",saved_by.eq.${device}`);
-  }
-  const { data, error } = await query.select("updated_at").maybeSingle();
-  if (error) throw new Error("Could not save the workout.");
-  if (!data) {
-    if (expected !== undefined) return conflictOrNotFound(db, userId, id);
-    throw NOT_FOUND();
+  const { data, error } = await db.rpc("save_workout", {
+    p_session_id: id,
+    p_unit: parsed.unit,
+    p_entries: entriesToJson(parsed.entries),
+    p_notes: parsed.notes,
+    ...writeCheck(check),
+  });
+  if (error) {
+    if (error.code === "P0002") throw NOT_FOUND();
+    if (error.code === STALE_WRITE) return conflictOrNotFound(db, userId, id);
+    throw new Error("Could not save the workout.");
   }
   return data.updated_at;
 }
@@ -224,8 +220,8 @@ const quickNameSchema = z.string().trim().min(1, "Name your workout.").max(200, 
  * takes it and the time actually trained in the same transaction, so a
  * workout is never left finished under its placeholder name (F18).
  *
- * With `check`, a log saved from another device since is not finished, and
- * WorkoutConflictError carries it (WriteCheck).
+ * A log saved somewhere else since the version in `check` is not finished,
+ * and WorkoutConflictError carries it (WriteCheck).
  */
 export async function finishWorkout(
   db: Db,
@@ -233,13 +229,12 @@ export async function finishWorkout(
   rawSessionId: unknown,
   input: WorkoutProgress,
   rawFinishedAt: unknown,
+  check: WriteCheck,
   rawName?: unknown,
-  check?: WriteCheck,
 ): Promise<WorkoutLog> {
   const id = sessionId(rawSessionId);
   const parsed = validate(workoutProgressSchema, input);
   const name = rawName === undefined ? undefined : validate(quickNameSchema, rawName);
-  const { expected, device } = writeCheck(check);
   const requested = typeof rawFinishedAt === "string" ? Date.parse(rawFinishedAt) : Number.NaN;
 
   const { data, error } = await db
@@ -251,13 +246,12 @@ export async function finishWorkout(
       // Unreadable: now. The database keeps it within (started, now] either way.
       p_finished_at: new Date(Number.isFinite(requested) ? requested : Date.now()).toISOString(),
       ...(name === undefined ? {} : { p_name: name }),
-      ...(expected === undefined ? {} : { p_expected_updated_at: expected }),
-      ...(device === undefined ? {} : { p_device: device }),
+      ...writeCheck(check),
     })
     .maybeSingle();
   if (error) {
     if (error.code === "P0002") throw NOT_FOUND();
-    if (error.code === "40001") return conflictOrNotFound(db, userId, id);
+    if (error.code === STALE_WRITE) return conflictOrNotFound(db, userId, id);
     throw new Error("Could not finish the workout.");
   }
   if (!data) throw NOT_FOUND();

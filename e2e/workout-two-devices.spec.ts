@@ -30,6 +30,12 @@ async function logSet(page: Page, weight: string) {
   await page.getByRole("button", { name: "Log set" }).click();
 }
 
+async function finishWorkout(page: Page) {
+  await page.getByRole("button", { name: "All exercises and workout options" }).click();
+  await page.getByRole("dialog", { name: "Workout" }).getByRole("button", { name: "Finish workout" }).click();
+  await page.getByRole("dialog", { name: "Finish workout?" }).getByRole("button", { name: "Finish workout" }).click();
+}
+
 async function savedWeights(sessionId: string) {
   const [row] = await readRows("workout_logs", { session_id: sessionId });
   const items = (row?.entries as { items: Array<{ sets: Array<{ weight: number | null; done: boolean }> }> } | undefined)?.items;
@@ -45,7 +51,7 @@ test("a workout saved on another device is never overwritten without asking", as
   await page.getByRole("button", { name: "Start workout" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Bench Press" })).toBeVisible();
 
-  // Same member (the sign-in cookies), but a different browser: none of the phone's storage, so its own device id.
+  // Same member (the sign-in cookies), but a different browser: none of the phone's storage, so no draft of it.
   const { cookies } = await context.storageState();
   const tabletContext = await browser.newContext({ ...PHONE, storageState: { cookies, origins: [] }, baseURL });
   const tablet = await tabletContext.newPage();
@@ -59,13 +65,13 @@ test("a workout saved on another device is never overwritten without asking", as
 
     // The tablet logs a different set on top of the version it loaded: refused, and it asks.
     await logSet(tablet, "70");
-    const conflict = tablet.getByRole("dialog", { name: "Changed on another device" });
+    const conflict = tablet.getByRole("dialog", { name: "Changed in another tab or device" });
     await expect(conflict).toBeVisible();
     // One set on each side: the member sees what each version has.
     await expect(conflict.getByText("1 set done", { exact: true })).toHaveCount(2);
-    await expect(tablet.getByText("Not saved: changed on another device")).toBeVisible();
+    await expect(tablet.getByText("Not saved: changed elsewhere")).toBeVisible();
     // Keyboard focus starts inside the dialog, and it passes axe in both themes.
-    await expect(conflict.getByRole("button", { name: "Keep this device’s version" })).toBeFocused();
+    await expect(conflict.getByRole("button", { name: "Keep this version" })).toBeFocused();
     expect((await accessibilityResults(tablet)).violations).toEqual([]);
     await tablet.emulateMedia({ colorScheme: "dark" });
     expect((await accessibilityResults(tablet)).violations).toEqual([]);
@@ -84,12 +90,48 @@ test("a workout saved on another device is never overwritten without asking", as
 
     // Now the phone is behind. Keeping its own version replaces the tablet's.
     await logSet(page, "65");
-    const onPhone = page.getByRole("dialog", { name: "Changed on another device" });
+    const onPhone = page.getByRole("dialog", { name: "Changed in another tab or device" });
     await expect(onPhone).toBeVisible();
-    await onPhone.getByRole("button", { name: "Keep this device’s version" }).click();
+    await onPhone.getByRole("button", { name: "Keep this version" }).click();
     await expect(onPhone).toBeHidden();
     await expect.poll(() => savedWeights(sessionId)).toEqual([60, 65]);
     await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  } finally {
+    await tabletContext.close();
+  }
+});
+
+test("a finish on one device never replaces what another saved, or finished, without asking", async ({ page, context, baseURL, browser }) => {
+  const { userId } = await signInAsNewLocalMember(context, baseURL!);
+  const sessionId = await createLocalWorkoutSessionFor(userId, "Two Devices Finish", todayIn("UTC").date);
+  await page.goto(`/workout/${sessionId}`);
+  await page.getByRole("button", { name: "Start workout" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Bench Press" })).toBeVisible();
+
+  const { cookies } = await context.storageState();
+  const tabletContext = await browser.newContext({ ...PHONE, storageState: { cookies, origins: [] }, baseURL });
+  const tablet = await tabletContext.newPage();
+  try {
+    await tablet.goto(`/workout/${sessionId}`);
+    await expect(tablet.getByRole("heading", { level: 1, name: "Bench Press" })).toBeVisible();
+    await logSet(page, "60");
+    await expect.poll(() => savedWeights(sessionId)).toEqual([60]);
+
+    // The tablet, which never saw that set, finishes: it asks, and the workout is not finished.
+    await finishWorkout(tablet);
+    const onTablet = tablet.getByRole("dialog", { name: "Changed in another tab or device" });
+    await expect(onTablet).toBeVisible();
+    expect((await readRows("workout_logs", { session_id: sessionId }))[0]).toMatchObject({ status: "in_progress" });
+    expect(await savedWeights(sessionId)).toEqual([60]);
+    await onTablet.getByRole("button", { name: "Use the other version" }).click();
+    await finishWorkout(tablet);
+    await expect(tablet.getByText("Workout complete", { exact: true })).toBeVisible();
+
+    // The phone, still on its own save, logs another set: the finished version is not touched.
+    await logSet(page, "65");
+    const onPhone = page.getByRole("dialog", { name: "Changed in another tab or device" });
+    await expect(onPhone.getByText("1 set done · finished")).toBeVisible();
+    expect(await savedWeights(sessionId)).toEqual([60]);
   } finally {
     await tabletContext.close();
   }
@@ -121,9 +163,9 @@ test("a phone reopening a workout with changes it never saved asks before replac
   // Back online, the phone reopens the workout: it asks rather than replacing the 90 kg set.
   await context.setOffline(false);
   await page.reload();
-  const conflict = page.getByRole("dialog", { name: "Changed on another device" });
+  const conflict = page.getByRole("dialog", { name: "Changed in another tab or device" });
   await expect(conflict).toBeVisible();
   expect(await savedWeights(sessionId)).toEqual([90]);
-  await conflict.getByRole("button", { name: "Keep this device’s version" }).click();
+  await conflict.getByRole("button", { name: "Keep this version" }).click();
   await expect.poll(() => savedWeights(sessionId)).toEqual([60]);
 });

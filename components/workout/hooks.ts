@@ -1,73 +1,71 @@
-"use client";
-
 import { useCallback, useEffect, useRef, useState } from "react";
-import { saveWorkoutAction, type WorkoutActionResult, type WorkoutWriteCheck } from "@/lib/workouts/actions";
-import { isLaterVersion, type WeightUnit, type WorkoutEntries, type WorkoutLog } from "@/lib/workouts/model";
+import { finishWorkoutAction, saveWorkoutAction, type WorkoutActionResult } from "@/lib/workouts/actions";
+import { type WorkoutLog } from "@/lib/workouts/model";
+import {
+  isSettled,
+  nextWrite,
+  pickDraft,
+  restorePlan,
+  sameProgress,
+  type Progress,
+  type WorkoutDraft,
+  type WorkoutWrite,
+} from "@/lib/workouts/writes";
 
-/** The workout as this phone last saw it, kept so a lost signal never loses a set. */
-export type LocalWorkout = {
-  unit: WeightUnit;
-  entries: WorkoutEntries;
-  notes: string;
-  /** ms since epoch, this device's clock. */
-  savedAt: number;
-  /** The log's updated_at these values were made on top of. Absent in copies kept before versions. */
-  base?: string | null;
-  /** True while these values have not reached TrainGrid. */
-  pending?: boolean;
-  /** When the current rest ends (ms since epoch), so a reload keeps the timer. */
-  restEndsAt?: number | null;
-  restTotal?: number | null;
-};
+/**
+ * Each open workout screen keeps its own draft, so one tab never replaces
+ * changes another has not saved. The key before that, shared by every tab,
+ * is still read.
+ */
+const sharedKey = (sessionId: string) => `traingrid:workout:${sessionId}`;
+const draftKey = (sessionId: string, screen: string) => `${sharedKey(sessionId)}:${screen}`;
 
-const localKey = (sessionId: string) => `traingrid:workout:${sessionId}`;
-
-export function readLocalWorkout(sessionId: string): LocalWorkout | null {
+function readDraft(key: string): WorkoutDraft | null {
   try {
-    const raw = window.localStorage.getItem(localKey(sessionId));
-    return raw ? (JSON.parse(raw) as LocalWorkout) : null;
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as WorkoutDraft) : null;
   } catch {
     return null;
   }
 }
 
-export function writeLocalWorkout(sessionId: string, value: LocalWorkout) {
+function writeDraft(key: string, value: WorkoutDraft) {
   try {
-    window.localStorage.setItem(localKey(sessionId), JSON.stringify(value));
+    window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
     // Storage full or blocked: the server copy still saves.
   }
 }
 
-export function clearLocalWorkout(sessionId: string) {
+function removeDraft(key: string) {
   try {
-    window.localStorage.removeItem(localKey(sessionId));
+    window.localStorage.removeItem(key);
   } catch {
     // Nothing to clear.
   }
 }
 
-const DEVICE_KEY = "traingrid:device";
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-let unkeptDevice: string | null = null;
-
-/**
- * A random id for this browser, sent with each workout save so TrainGrid can
- * tell this device's own earlier save (a reply lost to a dropped signal or a
- * reload) from another device's. Not an identity: it only labels saves.
- */
-export function deviceId(): string {
+/** Every draft kept in this browser for a session, whichever tab made it. */
+function readDrafts(sessionId: string): Array<WorkoutDraft & { key: string }> {
+  const shared = sharedKey(sessionId);
+  const keys: string[] = [];
   try {
-    const kept = window.localStorage.getItem(DEVICE_KEY);
-    if (kept && UUID.test(kept)) return kept;
-    const fresh = crypto.randomUUID();
-    window.localStorage.setItem(DEVICE_KEY, fresh);
-    return fresh;
+    for (let index = 0; index < window.localStorage.length; index += 1) {
+      const key = window.localStorage.key(index);
+      if (key && (key === shared || key.startsWith(`${shared}:`))) keys.push(key);
+    }
   } catch {
-    // Storage blocked: one id for this page.
-    unkeptDevice ??= crypto.randomUUID();
-    return unkeptDevice;
+    return [];
   }
+  return keys.flatMap((key) => {
+    const draft = readDraft(key);
+    return draft ? [{ ...draft, key }] : [];
+  });
+}
+
+/** The workout was discarded: nothing kept for it matters any more. */
+export function clearWorkoutDrafts(sessionId: string) {
+  for (const { key } of readDrafts(sessionId)) removeDraft(key);
 }
 
 const QUICK_START_KEY = "traingrid:quick-start-request";
@@ -119,19 +117,20 @@ export function writePreference(key: string, value: string) {
 
 export type SaveState = "idle" | "saving" | "saved" | "offline" | "conflict";
 
-type Progress = { unit: WeightUnit; entries: WorkoutEntries; notes: string };
-
 /**
- * Saves progress twice: at once to this phone, and to TrainGrid a moment
+ * Saves progress twice: at once to this browser, and to TrainGrid a moment
  * after the last change. A failed save (no signal in the gym) leaves the
  * change marked unsaved and tries again when the connection returns, every
  * 15 seconds meanwhile, and whenever the screen is hidden.
  *
- * Every write carries `version`, the log's `updated_at` as this device last
- * saw it, and this device's id. TrainGrid applies it if the log is still at
- * that version or this device saved it last. If another device saved in
- * between, nothing is overwritten: `conflict` holds the newer log and saving
- * stops until the member picks a version (keepMine, or adopt the other one).
+ * Every write names the version it builds on, the log's `updated_at` as this
+ * screen last saw it, and has its own id (lib/workouts/writes.ts). One whose
+ * reply was lost stays unconfirmed, here and in the draft, until a reply
+ * settles it: TrainGrid recognises it if it is sent again, and lets the next
+ * change go on top of it. If anybody else saved in between (another tab or
+ * another device), nothing is overwritten: `conflict` holds the newer log and
+ * saving stops until the member picks a version (keepMine, or adopt the other
+ * one).
  */
 export function useAutosave({
   sessionId,
@@ -151,19 +150,58 @@ export function useAutosave({
   const base = useRef(version);
   const dirty = useRef(false);
   const blocked = useRef<WorkoutLog | null>(null);
+  // The last write TrainGrid has not confirmed or refused.
+  const unconfirmed = useRef<WorkoutWrite | null>(null);
   // The write in progress, so only one goes to TrainGrid at a time.
   const running = useRef<Promise<unknown> | null>(null);
   const timer = useRef<number | undefined>(undefined);
   // What was last seen, so only a real change is written (never a re-run of
-  // the effect, which would overwrite the phone's newer copy with the page's).
+  // the effect, which would overwrite the browser's newer copy with the page's).
   const seen = useRef(progress);
+  // This screen's own id, for its draft. Not kept: a reload is a new screen,
+  // which takes over the draft (restore).
+  const screen = useRef<string | null>(null);
+  const ownKey = useCallback(() => draftKey(sessionId, (screen.current ??= crypto.randomUUID())), [sessionId]);
 
-  const remember = useCallback(
-    (patch: Partial<LocalWorkout>) => {
-      const existing = readLocalWorkout(sessionId);
-      if (existing) writeLocalWorkout(sessionId, { ...existing, ...patch });
+  /** Keeps everything this screen has. */
+  const keep = useCallback(
+    (values: Progress, pending: boolean) => {
+      const existing = readDraft(ownKey());
+      writeDraft(ownKey(), {
+        ...existing,
+        ...values,
+        savedAt: Date.now(),
+        base: base.current,
+        pending,
+        write: unconfirmed.current,
+      });
     },
-    [sessionId],
+    [ownKey],
+  );
+
+  /**
+   * Updates the draft, unless it is gone: another screen took it over (this
+   * one was closed, or the workout was opened again), and bringing it back
+   * would offer its changes twice. The next change made here keeps a new one.
+   */
+  const remember = useCallback(
+    (patch: Partial<WorkoutDraft>) => {
+      const existing = readDraft(ownKey());
+      if (existing) writeDraft(ownKey(), { ...existing, ...patch });
+    },
+    [ownKey],
+  );
+
+  /** What is unconfirmed, always together with the values it was made from. */
+  const rememberWrite = useCallback(
+    () =>
+      remember({
+        ...latest.current,
+        base: base.current,
+        write: unconfirmed.current,
+        pending: dirty.current || unconfirmed.current !== null,
+      }),
+    [remember],
   );
 
   const raise = useCallback((newer: WorkoutLog) => {
@@ -185,6 +223,41 @@ export function useAutosave({
     }
   }, []);
 
+  /**
+   * Records what the reply to a write (or its loss) says. True: TrainGrid has
+   * it. False: a conflict that is not one (the log already holds exactly what
+   * this screen does), so the same intent can be sent again on the new
+   * version. Null: not settled; `unconfirmed` and `blocked` say why.
+   */
+  const settle = useCallback(
+    (write: WorkoutWrite, before: WorkoutWrite | null, result: WorkoutActionResult<string> | null): boolean | null => {
+      if (result?.ok) {
+        base.current = result.value;
+        unconfirmed.current = null;
+        if (!sameProgress(write.progress, latest.current)) dirty.current = true;
+        rememberWrite();
+        return true;
+      }
+      if (result?.reason === "conflict") {
+        if (result.latest.status === "in_progress" && sameProgress(result.latest, latest.current)) {
+          base.current = result.latest.updatedAt;
+          unconfirmed.current = null;
+          rememberWrite();
+          return false;
+        }
+        raise(result.latest);
+        return null;
+      }
+      // Refused outright: it did not reach the log, so nothing builds on it.
+      if (result && result.reason !== "failed" && write !== before) {
+        unconfirmed.current = before;
+        rememberWrite();
+      }
+      return null;
+    },
+    [raise, rememberWrite],
+  );
+
   const flush = useCallback(async () => {
     window.clearTimeout(timer.current);
     // A write in progress sends later changes when it ends (see the loop).
@@ -195,21 +268,23 @@ export function useAutosave({
         if (expected === null) return;
         dirty.current = false;
         setState("saving");
-        const check = { expectedUpdatedAt: expected, device: deviceId() };
-        const result = await saveWorkoutAction(sessionId, latest.current, check).catch(() => null);
-        if (result?.ok) {
-          base.current = result.value;
-          remember({ base: result.value, pending: dirty.current });
+        const before = unconfirmed.current;
+        const write = nextWrite(before, { kind: "save", expected, progress: latest.current }, () => crypto.randomUUID());
+        unconfirmed.current = write;
+        // Kept before it is sent: a reload while it is on its way still knows it.
+        rememberWrite();
+        const check = { expectedUpdatedAt: write.expected, operation: write.id, after: write.after };
+        const result = await saveWorkoutAction(sessionId, write.progress, check).catch(() => null);
+        if (settle(write, before, result) !== null) {
           setState("saved");
           continue;
         }
         dirty.current = true;
-        if (result && !result.ok && result.reason === "conflict") raise(result.latest);
-        else setState("offline");
+        if (!blocked.current) setState("offline");
         return;
       }
     });
-  }, [sessionId, exclusive, raise, remember]);
+  }, [sessionId, exclusive, rememberWrite, settle]);
 
   const { unit, entries, notes } = progress;
   useEffect(() => {
@@ -218,20 +293,11 @@ export function useAutosave({
     seen.current = { unit, entries, notes };
     if (!enabled) return;
     if (previous.unit === unit && previous.entries === entries && previous.notes === notes) return;
-    const existing = readLocalWorkout(sessionId);
-    writeLocalWorkout(sessionId, {
-      ...existing,
-      unit,
-      entries,
-      notes,
-      savedAt: Date.now(),
-      base: base.current,
-      pending: true,
-    });
+    keep({ unit, entries, notes }, true);
     dirty.current = true;
     window.clearTimeout(timer.current);
     if (!blocked.current) timer.current = window.setTimeout(() => void flush(), 900);
-  }, [enabled, sessionId, unit, entries, notes, flush]);
+  }, [enabled, unit, entries, notes, flush, keep]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -261,27 +327,51 @@ export function useAutosave({
   }, [flush]);
 
   /**
-   * The screen restored changes kept on this phone, made on top of `madeOn`.
-   * They are saved if the page's copy is that version, is older (this
-   * phone's last save landed after the page was rendered), or is this
-   * device's own save. If another device saved since, the member chooses
-   * between them first.
+   * Takes over the draft this browser kept for the workout, if any, and
+   * starts saving from it (restorePlan). Returns it, with whether its values
+   * are to be shown instead of the page's.
    */
   const restore = useCallback(
-    (madeOn: string, server: WorkoutLog) => {
-      base.current = madeOn;
-      const ours = madeOn === server.updatedAt || server.savedBy === deviceId() || isLaterVersion(madeOn, server.updatedAt);
-      if (ours) markDirty();
-      else raise(server);
+    (server: WorkoutLog): { draft: WorkoutDraft; show: boolean; saved: boolean } | null => {
+      const drafts = readDrafts(sessionId);
+      const picked = pickDraft(drafts, server);
+      if (!picked) return null;
+      const { key, ...draft } = picked;
+      // Another tab's unsaved changes stay where they are; saved copies go.
+      for (const other of drafts) {
+        if (other.key !== key && other.key !== ownKey() && isSettled(other, server)) removeDraft(other.key);
+      }
+      const plan = restorePlan(draft, server);
+      if (key !== ownKey()) {
+        // Taken over: kept under this screen's key before the other goes.
+        writeDraft(ownKey(), draft);
+        removeDraft(key);
+      }
+      if (plan === "ignore") {
+        // The page's values at the page's version; the rest timer is still wanted while the workout runs.
+        const { unit, entries, notes, updatedAt } = server;
+        if (server.status === "completed") removeDraft(ownKey());
+        else writeDraft(ownKey(), { ...draft, unit, entries, notes, savedAt: Date.now(), base: updatedAt, pending: false, write: null });
+        return { draft, show: false, saved: true };
+      }
+      base.current = draft.base ?? server.updatedAt;
+      unconfirmed.current = draft.write ?? null;
+      // Only Finish sends an unconfirmed finish again. The sets in it are on TrainGrid: nothing to save.
+      if (plan === "resend" && draft.write?.kind === "finish" && sameProgress(draft, server)) {
+        return { draft, show: false, saved: true };
+      }
+      if (plan === "ask") raise(server);
+      else if (plan === "resend") markDirty();
+      return { draft, show: true, saved: plan === "ahead" };
     },
-    [markDirty, raise],
+    [markDirty, ownKey, raise, sessionId],
   );
 
   /**
-   * The screen now shows `values` from TrainGrid at `version` (the workout
-   * just started, or the member chose the other device's version). Nothing
-   * to save. Pass the same objects the screen renders, so they are not
-   * mistaken for a change.
+   * The screen now shows `values` from TrainGrid at `newVersion` (the workout
+   * just started, or the member chose the other version). Nothing to save.
+   * Pass the same objects the screen renders, so they are not mistaken for a
+   * change.
    */
   const adopt = useCallback(
     (values: Progress, newVersion: string) => {
@@ -291,56 +381,91 @@ export function useAutosave({
       base.current = newVersion;
       dirty.current = false;
       blocked.current = null;
+      unconfirmed.current = null;
       setConflict(null);
-      const existing = readLocalWorkout(sessionId);
-      writeLocalWorkout(sessionId, { ...existing, ...values, savedAt: Date.now(), base: newVersion, pending: false });
+      keep(values, false);
       setState("saved");
     },
-    [sessionId],
+    [keep],
   );
 
-  /** The member keeps this device's version: it replaces the other one. */
+  /** The member keeps this screen's version: it replaces the other one. */
   const keepMine = useCallback(() => {
     const newer = blocked.current;
     if (!newer) return;
     base.current = newer.updatedAt;
     blocked.current = null;
+    // Refused, with everything before it: the other version is now the base.
+    unconfirmed.current = null;
     setConflict(null);
-    remember({ base: newer.updatedAt, pending: true });
     dirty.current = true;
+    keep(latest.current, true);
     void flush();
-  }, [flush, remember]);
+  }, [flush, keep]);
 
   /**
-   * Runs another write (finishing the workout) in turn with the saves, at the
-   * current version. It sends the whole state, so pending changes go with it.
+   * Finishes the workout, in turn with the saves and on the current version.
+   * It sends the whole state, so pending changes go with it. Tapping Finish
+   * again after a lost reply sends the same write, with its first finish time.
    */
-  const write = useCallback(
-    async (task: (check: WorkoutWriteCheck) => Promise<WorkoutActionResult<WorkoutLog>>) => {
+  const finish = useCallback(
+    async (finishedAt: string, name: string | undefined): Promise<WorkoutActionResult<WorkoutLog> | null> => {
       window.clearTimeout(timer.current);
-      return exclusive(async (): Promise<WorkoutActionResult<WorkoutLog> | null> => {
-        if (blocked.current) return { ok: false, reason: "conflict", latest: blocked.current };
-        const expected = base.current;
-        if (expected === null) return null;
+      return exclusive(async () => {
         const wasDirty = dirty.current;
-        dirty.current = false;
-        const result = await task({ expectedUpdatedAt: expected, device: deviceId() }).catch(() => null);
-        if (result?.ok) {
-          base.current = result.value.updatedAt;
-          return result;
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          if (blocked.current) return { ok: false, reason: "conflict", latest: blocked.current };
+          const expected = base.current;
+          if (expected === null) return null;
+          dirty.current = false;
+          const before = unconfirmed.current;
+          const intent = { kind: "finish" as const, expected, progress: latest.current, finishedAt, name };
+          const write = nextWrite(before, intent, () => crypto.randomUUID());
+          unconfirmed.current = write;
+          keep(latest.current, true);
+          const check = { expectedUpdatedAt: write.expected, operation: write.id, after: write.after };
+          if (write.kind === "save") {
+            // Too many unconfirmed writes to list another: settle this one, then finish.
+            const saved = await saveWorkoutAction(sessionId, write.progress, check).catch(() => null);
+            if (settle(write, before, saved) !== null) continue;
+            dirty.current = true;
+            return saved?.ok ? null : saved;
+          }
+          const result = await finishWorkoutAction(
+            sessionId, write.progress, write.finishedAt ?? finishedAt, check, write.name,
+          ).catch(() => null);
+          const settled = settle(write, before, result?.ok ? { ok: true, value: result.value.updatedAt } : result);
+          if (settled) {
+            // Anything changed while it was on its way is saved next; otherwise nothing is left to keep.
+            if (dirty.current) timer.current = window.setTimeout(() => void flush(), 900);
+            else removeDraft(ownKey());
+            return result;
+          }
+          if (settled === null) {
+            dirty.current ||= wasDirty;
+            return result;
+          }
         }
         dirty.current ||= wasDirty;
-        if (result && !result.ok && result.reason === "conflict") raise(result.latest);
-        return result;
+        return null;
       });
     },
-    [exclusive, raise],
+    [exclusive, flush, keep, ownKey, sessionId, settle],
+  );
+
+  /** Keeps the rest timer with the draft, so a reload or a locked screen keeps it. */
+  const rememberRest = useCallback(
+    (endsAt: number | null, total: number | null) => remember({ restEndsAt: endsAt, restTotal: total }),
+    [remember],
   );
 
   /** True while a change has not reached TrainGrid yet. */
-  const hasUnsaved = useCallback(() => dirty.current || running.current !== null || blocked.current !== null, []);
+  const hasUnsaved = useCallback(
+    () => dirty.current || running.current !== null || blocked.current !== null || unconfirmed.current !== null,
+    [],
+  );
 
-  return { state, conflict, flush, markDirty, restore, adopt, keepMine, write, hasUnsaved };
+  return { state, conflict, flush, restore, adopt, keepMine, finish, rememberRest, hasUnsaved };
 }
 
 type WakeLockSentinelLike = { release: () => Promise<void> };

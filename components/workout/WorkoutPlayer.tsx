@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
 import { Modal } from "@/components/ui/Modal";
-import { discardWorkoutAction, finishWorkoutAction, startWorkoutAction } from "@/lib/workouts/actions";
+import { discardWorkoutAction, startWorkoutAction } from "@/lib/workouts/actions";
 import {
   alignEntries,
   alignFreeForm,
@@ -16,7 +16,6 @@ import {
   initialEntries,
   newFreeFormExercise,
   REST_CHOICES,
-  isLaterVersion,
   summarize,
   weightStep,
   WEIGHT_UNITS,
@@ -31,17 +30,14 @@ import {
 import type { SessionType } from "@/lib/domain";
 import { parseYouTubeUrl } from "@/lib/youtube";
 import {
-  clearLocalWorkout,
-  deviceId,
+  clearWorkoutDrafts,
   haptic,
-  readLocalWorkout,
   readPreference,
   settleQuickStartRequest,
   useAutosave,
   useChime,
   useNow,
   useWakeLock,
-  writeLocalWorkout,
   writePreference,
   type SaveState,
 } from "./hooks";
@@ -187,7 +183,7 @@ export function WorkoutPlayer({
     if (session.quick) settleQuickStartRequest(session.id);
   }, [session.id, session.quick]);
 
-  // Restore what this phone has that TrainGrid does not (a set logged with no signal),
+  // Restore what this browser has that TrainGrid does not (a set logged with no signal),
   // and the device preferences. Storage is only readable in the browser.
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect */
@@ -196,30 +192,27 @@ export function WorkoutPlayer({
       setUnit(readPreference("weight-unit", WEIGHT_UNITS, "kg"));
       return;
     }
-    const local = readLocalWorkout(session.id);
-    if (!local) return;
-    // This phone's copy wins when it has changes not saved yet, or when its
-    // last save landed after this page was rendered (a reload mid-save). A
-    // copy kept before versions has no base; for those, the newer of the two
-    // by this phone's clock wins, as before.
-    const pending = local.base ? local.pending === true : local.savedAt > Date.parse(log.updatedAt);
-    const ahead = !!local.base && !local.pending && isLaterVersion(local.base, log.updatedAt);
-    if (log.status === "in_progress" && (pending || ahead)) {
-      const restored = align(local.entries);
+    // Unsaved changes are sent, unless somebody else saved since, in which
+    // case the member chooses.
+    const kept = autosave.restore(log);
+    if (!kept) return;
+    const { draft } = kept;
+    if (kept.show) {
+      const restored = align(draft.entries);
       setPlans(restored.exercises);
       setEntries(restored.entries);
-      setUnit(local.unit);
-      setNotes(local.notes);
+      setUnit(draft.unit);
+      setNotes(draft.notes);
       const index = Math.max(0, firstOpenExercise(restored.entries));
       setCurrent(index);
       setFocused(firstOpen(restored.entries.items[index]?.sets ?? []));
-      // Already on TrainGrid: nothing to save. Otherwise saved, unless another
-      // device saved since, in which case the member chooses.
-      if (ahead) autosave.adopt({ unit: local.unit, entries: restored.entries, notes: local.notes }, local.base!);
-      else autosave.restore(local.base ?? log.updatedAt, log);
+      // Already on TrainGrid: nothing to save.
+      if (kept.saved) autosave.adopt({ unit: draft.unit, entries: restored.entries, notes: draft.notes }, draft.base!);
+      // Changes made after a finish: back to the sets, where saving shows.
+      else if (log.status === "completed") setPhase("active");
     }
-    if (log.status === "in_progress" && local.restEndsAt && local.restEndsAt > Date.now()) {
-      setRest({ endsAt: local.restEndsAt, total: local.restTotal ?? 60, label: null });
+    if (log.status === "in_progress" && draft.restEndsAt && draft.restEndsAt > Date.now()) {
+      setRest({ endsAt: draft.restEndsAt, total: draft.restTotal ?? 60, label: null });
     }
     /* eslint-enable react-hooks/set-state-in-effect */
     // Once, on arrival.
@@ -227,11 +220,10 @@ export function WorkoutPlayer({
   }, []);
 
   // Keep the rest timer on the phone too, so a reload or a locked screen keeps it.
+  const { rememberRest } = autosave;
   useEffect(() => {
-    if (!active) return;
-    const local = readLocalWorkout(session.id);
-    if (local) writeLocalWorkout(session.id, { ...local, restEndsAt: rest?.endsAt ?? null, restTotal: rest?.total ?? null });
-  }, [active, rest, session.id]);
+    if (active) rememberRest(rest?.endsAt ?? null, rest?.total ?? null);
+  }, [active, rest, rememberRest]);
 
   const remaining = rest && now !== null ? Math.max(0, Math.ceil((rest.endsAt - now) / 1000)) : null;
   const restDone = rest !== null && remaining === 0;
@@ -384,7 +376,7 @@ export function WorkoutPlayer({
     setBusy("start");
     setProblem(null);
     prime();
-    const result = await startWorkoutAction(session.id, { unit, entries, notes: "" }, deviceId()).catch(() => null);
+    const result = await startWorkoutAction(session.id, { unit, entries, notes: "" }).catch(() => null);
     setBusy(null);
     if (!result?.ok) {
       setProblem(
@@ -395,7 +387,7 @@ export function WorkoutPlayer({
       return;
     }
     const aligned = align(result.value.entries);
-    // Already started on another device: that workout, with its notes, at its version.
+    // Already started somewhere else: that workout, with its notes, at its version.
     autosave.adopt({ unit: result.value.unit, entries: aligned.entries, notes: result.value.notes }, result.value.updatedAt);
     setPlans(aligned.exercises);
     setEntries(aligned.entries);
@@ -418,12 +410,10 @@ export function WorkoutPlayer({
       setProblem("Give your workout a name.");
       return;
     }
-    const result = await autosave.write((check) =>
-      finishWorkoutAction(session.id, { unit, entries, notes }, at, check, session.quick ? name.trim() : undefined),
-    );
+    const result = await autosave.finish(at, session.quick ? name.trim() : undefined);
     setBusy(null);
     if (!result?.ok) {
-      // Saved on another device meanwhile: the member chooses a version first.
+      // Saved somewhere else meanwhile: the member chooses a version first.
       if (result?.reason === "conflict") {
         setFinishOpen(false);
         return;
@@ -431,7 +421,6 @@ export function WorkoutPlayer({
       setProblem("Couldn’t finish just now — no connection? Your sets are saved on this phone. Try again in a moment.");
       return;
     }
-    clearLocalWorkout(session.id);
     setFinishedAt(result.value.finishedAt);
     setStartedAt(result.value.startedAt);
     setRest(null);
@@ -441,7 +430,7 @@ export function WorkoutPlayer({
     window.scrollTo({ top: 0 });
   }
 
-  /** Replaces this device's unsaved changes with the version saved on another device. */
+  /** Replaces this screen's unsaved changes with the version saved somewhere else. */
   function takeOtherVersion() {
     const other = autosave.conflict;
     if (!other) return;
@@ -460,7 +449,7 @@ export function WorkoutPlayer({
       setRest(null);
       setPhase("summary");
     }
-    setAnnouncement("Showing the version from your other device.");
+    setAnnouncement("Showing the other version.");
   }
 
   async function discard() {
@@ -471,7 +460,7 @@ export function WorkoutPlayer({
       setProblem("Couldn’t discard the workout. Check your connection and try again.");
       return;
     }
-    clearLocalWorkout(session.id);
+    clearWorkoutDrafts(session.id);
     router.replace(session.backHref);
   }
 
@@ -968,7 +957,7 @@ export function WorkoutPlayer({
 }
 
 /**
- * Another device saved this workout while this one had unsaved changes.
+ * Another tab or device saved this workout while this one had unsaved changes.
  * Nothing has been overwritten yet; the member picks which version stays.
  */
 function ConflictDialog({
@@ -992,18 +981,18 @@ function ConflictDialog({
       onClose={() => undefined}
       dismissible={false}
       initialFocus="[data-keep-mine]"
-      title="Changed on another device"
-      description="This workout was saved on another device while this one had changes that weren’t saved yet. Choose which version to keep. The other one is replaced."
+      title="Changed in another tab or device"
+      description="This workout was saved in another tab or on another device while this one had changes that weren’t saved yet. Choose which version to keep. The other one is replaced."
       className="max-w-md"
     >
       {other ? (
         <dl className="mb-4 grid grid-cols-2 gap-2 text-sm">
           <div className="rounded-lg border border-stone-200 px-3 py-2">
-            <dt className="text-stone-600">This device</dt>
+            <dt className="text-stone-600">This version</dt>
             <dd className="font-semibold text-stone-900">{sets(mine)}</dd>
           </div>
           <div className="rounded-lg border border-stone-200 px-3 py-2">
-            <dt className="text-stone-600">Other device</dt>
+            <dt className="text-stone-600">Other version</dt>
             <dd className="font-semibold text-stone-900">
               {sets(other.entries)}
               {other.status === "completed" ? " · finished" : ""}
@@ -1025,7 +1014,7 @@ function ConflictDialog({
           onClick={onKeepMine}
           className="ui-control inline-flex min-h-12 items-center justify-center rounded-xl bg-stone-900 px-4 text-sm font-semibold text-white hover:bg-stone-800"
         >
-          Keep this device’s version
+          Keep this version
         </button>
       </div>
     </Modal>
@@ -1033,7 +1022,7 @@ function ConflictDialog({
 }
 
 function SaveBadge({ state }: { state: SaveState }) {
-  if (state === "conflict") return <span className="font-medium text-amber-700">Not saved: changed on another device</span>;
+  if (state === "conflict") return <span className="font-medium text-amber-700">Not saved: changed elsewhere</span>;
   if (state === "offline") return <span className="font-medium text-amber-700">Saved on this phone</span>;
   if (state === "saving") return <span>Saving…</span>;
   return <span>Saved</span>;
