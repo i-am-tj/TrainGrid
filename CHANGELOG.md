@@ -26,8 +26,11 @@ in the app at `/whats-new`.
   open on another device, or in another tab of the same browser, the second no longer overwrites
   the first, whether it saves or finishes. It asks which version to keep, and
   a phone that reopens a workout with sets it never saved asks the same before replacing newer
-  ones. Sets one tab has not saved yet are no longer replaced by another tab’s. A save that
-  reached TrainGrid when your phone lost its signal is still recognised as its own.
+  ones. Sets one tab has not saved yet are no longer replaced by another tab’s, and opening
+  a second tab no longer sends the first one’s sets for it, which could make the first ask which
+  version to keep. Reloading instead of answering that question asks it again, also for sets a
+  phone kept from before late November. A save that reached TrainGrid when your phone lost its signal is still
+  recognised as its own.
 - **No half-started workouts**: if the connection drops just as you tap **Start a workout**,
   trying again opens the workout that started instead of making a second one, and a failed start
   leaves nothing behind. Finishing a quick workout saves it and its name together, so it is never
@@ -266,8 +269,9 @@ in the app at `/whats-new`.
   column) until this build is live. Builds before write ids cannot save a workout on it, so never
   roll back further than that.
 - **Production schema gate on every PR**: a required `release/production-schema` commit status.
-  PRs that change no migration or schema manifest pass automatically, through the base-branch
-  `Release gate` workflow, when it can confirm their full file list. Others wait until the owner
+  PRs that change no migration or schema manifest pass automatically, through the `Release gate`
+  workflow, which runs from `main` after each PR's CI run (`workflow_run`; GitHub blocks
+  `pull_request_target` in public repositories since 2 December 2026), when it can confirm their full file list. Others wait until the owner
   runs `npm run release:gate -- <PR>` from a separate checkout of `main`. It checks the pinned
   production project (`lib/release/production.ts`) against that commit's manifest with the secret
   key, which stays in the owner's terminal. `/api/health?ready` answers `503` when the schema cannot be confirmed; plain

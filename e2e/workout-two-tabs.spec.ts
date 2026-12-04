@@ -148,6 +148,40 @@ test.describe("two tabs", () => {
     expect(await readLog(sessionId)).toEqual(done);
   });
 
+  test("a second tab leaves the first tab's unsaved sets to it", async ({ page, context, baseURL }) => {
+    const sessionId = await started(page, context, baseURL!, "Tabs Live Draft");
+    const { updated_at: before } = await readLog(sessionId);
+    const reconnect = await loseWrites(page, sessionId, "request");
+    await logSet(page, "60");
+    await unsaved(page);
+
+    // Opened while the first tab is still open: its set is not shown, or sent, here.
+    const second = await openTab(context, sessionId);
+    await second.waitForTimeout(2500);
+    await expect(second.getByRole("button", { name: /Bench Press: 0 of 2 sets/ })).toBeVisible();
+    expect((await readLog(sessionId)).updated_at).toBe(before);
+
+    // So the first tab's own save is not a conflict.
+    await reconnect();
+    await retryNow(page);
+    await saved(page);
+    expect(await savedWeights(sessionId)).toEqual([60]);
+    await second.waitForTimeout(1500);
+    await expect(conflictIn(page)).toBeHidden();
+    await expect(conflictIn(second)).toBeHidden();
+
+    // And its draft is still its own: a reload while offline keeps the next set.
+    const again = await loseWrites(page, sessionId, "request");
+    await logSet(page, "65");
+    await unsaved(page);
+    await page.reload();
+    await expect(page.getByRole("button", { name: /Bench Press: 2 of 2 sets/ })).toBeVisible();
+    await again();
+    await retryNow(page);
+    await expect.poll(() => savedWeights(sessionId)).toEqual([60, 65]);
+    await expect(conflictIn(page)).toBeHidden();
+  });
+
   test("one tab's unsaved sets survive another tab saving, and closing", async ({ page, context, baseURL }) => {
     const sessionId = await started(page, context, baseURL!, "Tabs Drafts");
     const second = await openTab(context, sessionId);
@@ -363,6 +397,10 @@ test.describe("a draft kept before this version", () => {
       await keepOldDraft(page, sessionId, 60, base === "no version" ? undefined : before, base === "no version" ? undefined : true);
       await page.goto(`/workout/${sessionId}`);
       await expect(conflictIn(page)).toBeVisible();
+      // Left unanswered, it asks again.
+      await page.reload();
+      await expect(conflictIn(page)).toBeVisible();
+      await page.waitForTimeout(1500);
       expect(await savedWeights(sessionId)).toEqual([90]);
       await conflictIn(page).getByRole("button", { name: "Keep this version" }).click();
       await expect.poll(() => savedWeights(sessionId)).toEqual([60]);
