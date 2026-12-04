@@ -156,7 +156,7 @@ test("a phone reopening a workout with changes it never saved asks before replac
   tabletEntries.items[0]!.sets[0] = { weight: 90, reps: 5, done: true };
   const { error } = await serviceClient()
     .from("workout_logs")
-    .update({ entries: tabletEntries, saved_by: crypto.randomUUID() })
+    .update({ entries: tabletEntries })
     .eq("session_id", sessionId);
   expect(error).toBeNull();
 

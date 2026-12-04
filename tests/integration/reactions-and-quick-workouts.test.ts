@@ -168,6 +168,8 @@ describe.skipIf(!integrationReady)("quick workouts, workout posts, likes and com
         p_entries: { version: 1, items: [] },
         p_notes: "",
         p_finished_at: new Date().toISOString(),
+        p_expected_updated_at: (await currentVersion(sessionId)).expectedUpdatedAt,
+        p_operation: crypto.randomUUID(),
         p_name: "x".repeat(201),
       });
       expect(error?.code).toBe("23514");

@@ -296,65 +296,47 @@ describe.skipIf(!integrationReady)("workout logs (local Supabase)", () => {
     }
   });
 
-  // The build before write ids, until it is off production (RELEASING: the live build keeps working).
-  describe("the build before write ids", () => {
-    const DEVICE = "0e000000-0000-4000-8000-0000000000a1";
+  it("a write by hand, with no id, is never taken for the write before it", async () => {
+    const lifted = await sessionWithLift(a, "IT By hand");
+    const { updatedAt } = await startWorkout(a.db, a.id, lifted.session.id, { unit: "kg", entries: lifted.entries });
+    const one = crypto.randomUUID();
+    const check = { expectedUpdatedAt: updatedAt, operation: one };
+    await saveWorkout(a.db, a.id, lifted.session.id, state(lifted, 60), check);
+    // Members keep their column grants, so the Data API still allows this on their own log.
+    const byHand = await a.db
+      .from("workout_logs")
+      .update({ entries: state(lifted, 90).entries as never })
+      .eq("session_id", lifted.session.id)
+      .select("saved_operation")
+      .single();
+    expect(byHand).toMatchObject({ error: null, data: { saved_operation: null } });
+    await refused(saveWorkout(a.db, a.id, lifted.session.id, state(lifted, 60), check));
+    await refused(saveWorkout(a.db, a.id, lifted.session.id, state(lifted, 60, 60), { ...check, operation: crypto.randomUUID(), after: [one] }));
+    expect((await stored(lifted)).weights).toEqual([90]);
+  });
 
-    async function opened(name: string) {
-      const lifted = await sessionWithLift(a, name);
-      const { updatedAt } = await startWorkout(a.db, a.id, lifted.session.id, { unit: "kg", entries: lifted.entries });
-      // Exactly what that build sends.
-      const save = async (expected: string, ...weights: number[]) => {
-        const { entries } = state(lifted, ...weights);
-        const { data, error } = await a.db
-          .from("workout_logs")
-          .update({ unit: "kg", entries: entries as never, notes: "", saved_by: DEVICE })
-          .eq("session_id", lifted.session.id)
-          .eq("user_id", a.id)
-          .or(`updated_at.eq."${expected}",saved_by.eq.${DEVICE}`)
-          .select("updated_at")
-          .maybeSingle();
-        expect(error).toBeNull();
-        return data?.updated_at;
-      };
-      const finish = (expected: string, ...weights: number[]) =>
-        a.db.rpc("finish_workout", {
-          p_session_id: lifted.session.id,
-          p_unit: "kg",
-          p_entries: state(lifted, ...weights).entries as never,
-          p_notes: "",
-          p_finished_at: at(),
-          p_expected_updated_at: expected,
-          p_device: DEVICE,
-        });
-      return { lifted, updatedAt, save, finish };
+  it("the Data API has no finish or save by device any more", async () => {
+    const lifted = await sessionWithLift(a, "IT No device");
+    const { updatedAt } = await startWorkout(a.db, a.id, lifted.session.id, { unit: "kg", entries: lifted.entries });
+    const device = crypto.randomUUID();
+    // What builds before write ids sent.
+    const args = {
+      p_session_id: lifted.session.id,
+      p_unit: "kg",
+      p_entries: state(lifted, 60).entries,
+      p_notes: "",
+      p_finished_at: at(),
+      p_expected_updated_at: updatedAt,
+    };
+    for (const old of [args, { ...args, p_device: device }, { ...args, p_operation: crypto.randomUUID(), p_device: device }]) {
+      const { error } = await a.db.rpc("finish_workout", old as never);
+      expect(error?.code).toBe("PGRST202");
     }
-
-    it("still saves and finishes, lost replies included", async () => {
-      const { lifted, updatedAt, save, finish } = await opened("IT Before ids");
-      expect(await save(updatedAt, 60)).toBeTruthy();
-      expect(await save(updatedAt, 60, 60)).toBeTruthy();
-      expect((await finish(updatedAt, 60, 60, 60)).error).toBeNull();
-      expect(await stored(lifted)).toEqual({ status: "completed", weights: [60, 60, 60] });
-    });
-
-    it("cannot replace a save made with one, in the same browser or not", async () => {
-      const { lifted, updatedAt, save } = await opened("IT Before and after ids");
-      const version = (await save(updatedAt, 60))!;
-      await saveWorkout(a.db, a.id, lifted.session.id, state(lifted, 70), { expectedUpdatedAt: version, operation: crypto.randomUUID() });
-      expect(await save(version, 80)).toBeUndefined();
-      expect((await stored(lifted)).weights).toEqual([70]);
-    });
-
-    it("its save is never taken for the write before it", async () => {
-      const { lifted, updatedAt, save } = await opened("IT After before ids");
-      const one = crypto.randomUUID();
-      const check = { expectedUpdatedAt: updatedAt, operation: one };
-      const version = await saveWorkout(a.db, a.id, lifted.session.id, state(lifted, 60), check);
-      expect(await save(version, 90)).toBeTruthy();
-      await refused(saveWorkout(a.db, a.id, lifted.session.id, state(lifted, 60), check));
-      await refused(saveWorkout(a.db, a.id, lifted.session.id, state(lifted, 60, 60), { ...check, operation: crypto.randomUUID(), after: [one] }));
-      expect((await stored(lifted)).weights).toEqual([90]);
-    });
+    const { error } = await a.db
+      .from("workout_logs")
+      .update({ notes: "by device", saved_by: device } as never)
+      .eq("session_id", lifted.session.id);
+    expect(error?.code).toBe("PGRST204");
+    expect(await getWorkoutLog(a.db, a.id, lifted.session.id)).toMatchObject({ status: "in_progress", notes: "", updatedAt });
   });
 });

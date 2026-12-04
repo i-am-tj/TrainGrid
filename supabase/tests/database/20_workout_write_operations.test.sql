@@ -11,7 +11,7 @@
 
 begin;
 
-select plan(37);
+select plan(34);
 
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
   ('00000000-0000-4000-8000-0000000000f1', 'member-o1@example.test', now(), '{}'),
@@ -36,8 +36,8 @@ $$;
 create function pg_temp.finish(p_notes text, p_operation uuid, p_after uuid[] default '{}', p_stale boolean default false,
   p_session uuid default '30000000-0000-4000-8000-0000000000f1', p_name text default null, p_finished timestamptz default now())
 returns public.workout_logs language sql as $$
-  select public.finish_workout(p_session, 'kg', '{"version": 1, "items": []}', p_notes, p_finished, p_name,
-    case when p_stale then now() - interval '1 minute' else now() end, null, p_operation, p_after);
+  select public.finish_workout(p_session, 'kg', '{"version": 1, "items": []}', p_notes, p_finished,
+    case when p_stale then now() - interval '1 minute' else now() end, p_operation, p_name, p_after);
 $$;
 create function pg_temp.op(p_number int) returns uuid language sql as $$
   select ('0f000000-0000-4000-8000-' || lpad(p_number::text, 12, '0'))::uuid;
@@ -64,8 +64,8 @@ select ok(
   'save_workout is for signed-in callers only'
 );
 select ok(
-  has_function_privilege('authenticated', 'public.finish_workout(uuid, text, jsonb, text, timestamptz, text, timestamptz, uuid, uuid, uuid[])', 'execute')
-    and not has_function_privilege('anon', 'public.finish_workout(uuid, text, jsonb, text, timestamptz, text, timestamptz, uuid, uuid, uuid[])', 'execute'),
+  has_function_privilege('authenticated', 'public.finish_workout(uuid, text, jsonb, text, timestamptz, timestamptz, uuid, text, uuid[])', 'execute')
+    and not has_function_privilege('anon', 'public.finish_workout(uuid, text, jsonb, text, timestamptz, timestamptz, uuid, text, uuid[])', 'execute'),
   'and so is finish_workout'
 );
 select ok(
@@ -88,10 +88,6 @@ select throws_ok(
 );
 select is((pg_temp.save('First', pg_temp.op(1))).notes, 'First', 'a save on the current version applies');
 select is((select operation from pg_temp.log()), pg_temp.op(1), 'and records its id');
-select is(
-  (select saved_by from public.workout_logs where session_id = '30000000-0000-4000-8000-0000000000f1'), null,
-  'and no device, so an older build''s device exception cannot match it'
-);
 
 select throws_ok(
   $$select pg_temp.save('Second', pg_temp.op(2), '{}', true)$$,
@@ -132,33 +128,22 @@ select throws_ok(
 
 -- --- A write that names no operation ---------------------------------------
 
-update public.workout_logs set notes = 'Older build' where session_id = '30000000-0000-4000-8000-0000000000f1';
+update public.workout_logs set notes = 'By hand' where session_id = '30000000-0000-4000-8000-0000000000f1';
 select is((select operation from pg_temp.log()), null, 'an update without an id clears the last one');
 select throws_ok(
   $$select pg_temp.save('Fifth', pg_temp.op(5), array[pg_temp.op(3)], true)$$,
   'PT409', null, 'so nothing is put on top of it by mistake'
 );
-select is((pg_temp.save('Third', pg_temp.op(3))).notes, 'Third', 'set up: the log is at a known write again');
-select is(
-  (public.finish_workout('30000000-0000-4000-8000-0000000000f1', 'kg', '{"version": 1, "items": []}', 'Older finish', now(), null, now(),
-     '0f000000-0000-4000-8000-0000000000d1')).saved_operation,
-  null,
-  'a finish without an id clears it too'
-);
-select throws_ok(
-  $$select pg_temp.save('Sixth', pg_temp.op(6), array[pg_temp.op(3)], true)$$,
-  'PT409', null, 'a finish by an older build is never overwritten either'
-);
-
-reset role;
-update public.workout_logs set status = 'in_progress', finished_at = null, notes = '' where session_id = '30000000-0000-4000-8000-0000000000f1';
-set local role authenticated;
 
 -- --- Finishing -------------------------------------------------------------
 
 select throws_ok(
-  $$select public.finish_workout('30000000-0000-4000-8000-0000000000f1', 'kg', '{"version": 1, "items": []}', '', now(), null, null, null, pg_temp.op(10))$$,
-  '22023', 'version and operation are required', 'no finish with an id but no version'
+  $$select public.finish_workout('30000000-0000-4000-8000-0000000000f1', 'kg', '{"version": 1, "items": []}', '', now(), null, pg_temp.op(10))$$,
+  '22023', 'version and operation are required', 'no finish without a version'
+);
+select throws_ok(
+  $$select public.finish_workout('30000000-0000-4000-8000-0000000000f1', 'kg', '{"version": 1, "items": []}', '', now(), now(), null)$$,
+  '22023', 'version and operation are required', 'nor without an id'
 );
 select is((pg_temp.save('By the first tab', pg_temp.op(10))).notes, 'By the first tab', 'set up: the first tab saves');
 select throws_ok(
