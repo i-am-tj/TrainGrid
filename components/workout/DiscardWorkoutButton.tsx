@@ -12,18 +12,24 @@ import { clearWorkoutDrafts } from "./hooks";
  * session page), after asking in TrainGrid's own dialog. A planned session
  * stays on the calendar with its workout cleared; a quick workout existed only
  * for this, so it goes entirely and the member lands on Home.
+ *
+ * For a workout whose stored sets can't be read (`unreadable`), this is the
+ * member's explicit choice to delete that record; nothing else replaces it.
  */
 export function DiscardWorkoutButton({
   sessionId,
   name,
   quick,
   variant = "button",
+  unreadable = false,
 }: {
   sessionId: string;
   name: string;
   quick: boolean;
   /** "link" for a quiet text action beside other links (Home's card). */
   variant?: "button" | "link";
+  /** The stored sets can't be read: the dialog says the record goes for good, and where its copy is. */
+  unreadable?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -66,11 +72,16 @@ export function DiscardWorkoutButton({
         onClose={() => setOpen(false)}
         dismissible={!busy}
         title="Discard this workout?"
-        description={
+        description={[
+          unreadable
+            ? "The stored record of this workout, which TrainGrid can’t read, is deleted for good. To keep a copy, download your data first."
+            : null,
           quick
             ? "This quick workout and every set in it are deleted."
-            : "Every set you logged in this workout is deleted. The planned session stays on your calendar, ready to start again."
-        }
+            : "Every set you logged in this workout is deleted. The planned session stays on your calendar, ready to start again.",
+        ]
+          .filter(Boolean)
+          .join(" ")}
         initialFocus="[data-cancel]"
         className="max-w-md"
       >

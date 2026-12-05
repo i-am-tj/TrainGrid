@@ -76,10 +76,38 @@ export function startTimeFromRow(value: string | null): string | null {
   return value ? value.slice(0, 5) : null;
 }
 
+/** For writes built on the stored snapshot: refuses one that cannot be read, so it is never replaced. */
 export function parseSnapshot(value: Json): SnapshotDoc {
+  const snapshot = readSnapshot(value);
+  if (!snapshot) throw new DataError("invalid", "Stored session content is not readable.");
+  return snapshot;
+}
+
+/**
+ * The stored snapshot, or null when it cannot be read: a legacy or
+ * incompatible document passes the database's envelope checks (object,
+ * version 1, an items array) but not every field. Reading one session never
+ * fails the week, the calendar or the download around it (REC-04).
+ */
+export function readSnapshot(value: Json): SnapshotDoc | null {
   const parsed = snapshotSchema.safeParse(value);
-  if (!parsed.success) throw new DataError("invalid", "Stored session content is not readable.");
-  return parsed.data;
+  return parsed.success ? parsed.data : null;
+}
+
+function snapshotItems(snapshot: SnapshotDoc): SnapshotItem[] {
+  return snapshot.items.map(
+    (item): SnapshotItem => ({
+      id: item.id,
+      sourceItemId: item.source_item_id,
+      name: item.name,
+      instruction: item.instruction,
+      rest: item.rest,
+      target: item.target,
+      notes: item.notes,
+      equipment: item.equipment,
+      videoUrl: item.video_url,
+    }),
+  );
 }
 
 function workoutStatus(value: SessionRow["workout_logs"]): WorkoutStatus | null {
@@ -103,20 +131,13 @@ export function sessionFromRow(row: SessionRow): ScheduledSessionRecord {
     sourceRoutineId: row.source_routine_id,
     origin: row.origin === "quick" ? "quick" : "planned",
     ...(row.workout_logs !== undefined ? { workoutStatus: workoutStatus(row.workout_logs) } : {}),
-    items: parseSnapshot(row.snapshot).items.map(
-      (item): SnapshotItem => ({
-        id: item.id,
-        sourceItemId: item.source_item_id,
-        name: item.name,
-        instruction: item.instruction,
-        rest: item.rest,
-        target: item.target,
-        notes: item.notes,
-        equipment: item.equipment,
-        videoUrl: item.video_url,
-      }),
-    ),
+    items: snapshotOf(row.snapshot),
   };
+}
+
+function snapshotOf(value: Json): SnapshotItem[] | null {
+  const snapshot = readSnapshot(value);
+  return snapshot ? snapshotItems(snapshot) : null;
 }
 
 /**

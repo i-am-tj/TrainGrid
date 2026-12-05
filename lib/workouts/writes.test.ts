@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { WorkoutLog } from "./model";
+import type { ReadableWorkoutLog } from "./model";
 import {
   MAX_AFTER,
   isSettled,
@@ -24,7 +24,7 @@ function progress(...weights: number[]): Progress {
   };
 }
 
-function log(updatedAt: string, values: Progress, status: WorkoutLog["status"] = "in_progress"): WorkoutLog {
+function log(updatedAt: string, values: Progress, status: ReadableWorkoutLog["status"] = "in_progress"): ReadableWorkoutLog {
   const finishedAt = status === "completed" ? updatedAt : null;
   return { id: ITEM, sessionId: ITEM, status, startedAt: V1, finishedAt, updatedAt, ...values };
 }

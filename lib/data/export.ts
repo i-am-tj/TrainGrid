@@ -1,3 +1,4 @@
+import type { Json } from "@/lib/database.types";
 import type { WorkoutLog } from "@/lib/workouts/model";
 import { itemFromRow, sessionFromRow } from "./mappers";
 import type { Db, PlannedItem, ScheduledSessionRecord } from "./model";
@@ -21,17 +22,38 @@ import { logFromRow } from "./workouts";
  * shorten it; and a section that could not be read is marked "unavailable"
  * (and is null) rather than looking empty.
  *
- * Version 6: sessions carry `origin` (planned or quick), posts carry the
- * workout totals they show, and `complete` / `sections` say what is in it.
+ * Truthful about what it can't read (REC-04): a session or workout log whose
+ * stored document TrainGrid can't read stays in its list with `items` /
+ * `entries` null and the document exactly as stored (`storedSnapshot` /
+ * `storedEntries`); its id is listed under `unreadable`, its section is
+ * "partial" and `complete` is false. It is never exported as an empty
+ * workout, and one such record never fails the download.
+ *
+ * Version 7: `unreadable`, the "partial" section state, and null `items` /
+ * `entries` with the stored document. Version 6: sessions carry `origin`
+ * (planned or quick), posts carry the workout totals they show, and
+ * `complete` / `sections` say what is in it. docs/DATA_FORMAT.md has the
+ * history.
  */
 
-export type ExportSection = "included" | "unavailable";
+/**
+ * included     every record, readable
+ * partial      every record, but some can't be read: see `unreadable`
+ * unavailable  the section could not be read at all; its key is null
+ */
+export type ExportSection = "included" | "partial" | "unavailable";
+
+/** A session as exported: when `items` is null, `storedSnapshot` is the document as stored. */
+export type ExportedSession = ScheduledSessionRecord & { storedSnapshot?: Json };
+
+/** A workout log as exported: when `entries` is null, `storedEntries` is the document as stored. */
+export type ExportedWorkoutLog = WorkoutLog & { storedEntries?: Json };
 
 export type UserExport = {
   format: "traingrid-export";
-  version: 6;
+  version: 7;
   exportedAt: string;
-  /** False when any section is "unavailable": the file is valid but not everything is in it. */
+  /** False when any section is not "included": the file is valid but not everything in it is readable, or in it. */
   complete: boolean;
   sections: {
     routines: ExportSection;
@@ -40,6 +62,8 @@ export type UserExport = {
     /** "unavailable" before the social migration is applied; `social` is then null. */
     social: ExportSection;
   };
+  /** Ids of the records whose stored document can't be read; each is still in its list. */
+  unreadable: { sessions: string[]; workoutLogs: string[] };
   routines: Array<{
     id: string;
     name: string;
@@ -47,8 +71,8 @@ export type UserExport = {
     description: string;
     items: PlannedItem[];
   }>;
-  sessions: ScheduledSessionRecord[];
-  workoutLogs: WorkoutLog[];
+  sessions: ExportedSession[];
+  workoutLogs: ExportedWorkoutLog[];
   social: SocialExport | null;
 };
 
@@ -101,24 +125,38 @@ export async function exportUserData(db: Db, userId: string, { pageSize = PAGE_S
     throw error instanceof Error && !("code" in error) ? error : new Error("Could not export your data.");
   });
 
+  const exportedSessions = sessions.map((row): ExportedSession => {
+    const session = sessionFromRow(row);
+    return session.items === null ? { ...session, storedSnapshot: row.snapshot } : session;
+  });
+  const exportedLogs = logs.map((row): ExportedWorkoutLog => {
+    const log = logFromRow(row);
+    return log.entries === null ? { ...log, storedEntries: row.entries } : log;
+  });
+  const unreadable = {
+    sessions: exportedSessions.filter((session) => session.items === null).map((session) => session.id),
+    workoutLogs: exportedLogs.filter((log) => log.entries === null).map((log) => log.id),
+  };
+
   const sections: UserExport["sections"] = {
     routines: "included",
-    sessions: "included",
-    workoutLogs: "included",
+    sessions: unreadable.sessions.length > 0 ? "partial" : "included",
+    workoutLogs: unreadable.workoutLogs.length > 0 ? "partial" : "included",
     social: social ? "included" : "unavailable",
   };
   return {
     format: "traingrid-export",
-    version: 6,
+    version: 7,
     exportedAt: new Date().toISOString(),
     complete: Object.values(sections).every((section) => section === "included"),
     sections,
+    unreadable,
     routines: routines.map(({ workout_items: items, ...routine }) => ({
       ...routine,
       items: items.map(itemFromRow),
     })),
-    sessions: sessions.map(sessionFromRow),
-    workoutLogs: logs.map(logFromRow),
+    sessions: exportedSessions,
+    workoutLogs: exportedLogs,
     social,
   };
 }

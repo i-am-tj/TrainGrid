@@ -2,13 +2,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { WorkoutItemsView } from "@/components/session/WorkoutItemsView";
 import { DiscardWorkoutButton } from "@/components/workout/DiscardWorkoutButton";
+import { UnreadableNotice } from "@/components/workout/UnreadableNotice";
 import { getRoutine } from "@/lib/data/routines";
 import { memberData } from "@/lib/data/server";
 import { getSession } from "@/lib/data/sessions";
 import { getWorkoutLog } from "@/lib/data/workouts";
 import { btnSecondary, TYPE_SHORT } from "@/lib/ui";
 import { datesOfWeek, formatLongDay } from "@/lib/week";
-import { formatDurationWords, formatVolume, summarize, type WorkoutLog } from "@/lib/workouts/model";
+import {
+  formatDurationWords,
+  formatVolume,
+  isReadableLog,
+  summarize,
+  type ReadableWorkoutLog,
+} from "@/lib/workouts/model";
 import { pageMetadata } from "@/lib/page-metadata";
 
 export const metadata = pageMetadata("Session");
@@ -41,8 +48,21 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
         {session.durationMinutes != null ? ` · ${session.durationMinutes}m` : ""}
       </p>
 
-      <WorkoutCallout sessionId={session.id} log={log} />
-      {log?.status === "in_progress" ? (
+      {log && log.entries === null ? (
+        <UnreadableNotice kind="log">
+          <span>{log.status === "completed" ? "You finished this workout." : "You started this workout."}</span>
+          <DiscardWorkoutButton
+            sessionId={session.id}
+            name={session.name}
+            quick={session.origin === "quick"}
+            variant="link"
+            unreadable
+          />
+        </UnreadableNotice>
+      ) : session.items === null ? null : (
+        <WorkoutCallout sessionId={session.id} log={log && isReadableLog(log) ? log : null} />
+      )}
+      {log?.status === "in_progress" && log.entries !== null ? (
         // A div, not a p: the button carries its confirmation dialog, and a
         // dialog inside a paragraph is invalid HTML React can't hydrate.
         <div className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-stone-600">
@@ -74,9 +94,11 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
       ) : null}
 
       <div className="mt-6 border-t border-line pt-4">
-        {session.items.length === 0 ? (
+        {session.items === null ? (
+          <UnreadableNotice kind="plan" />
+        ) : session.items.length === 0 ? (
           <p className="text-sm leading-6 text-stone-600">
-            {log && log.entries.items.length > 0
+            {log?.entries && log.entries.items.length > 0
               ? `Nothing was planned; ${log.entries.items.length === 1 ? "1 exercise was" : `${log.entries.items.length} exercises were`} added during the workout.`
               : "Nothing planned. Start the workout and add exercises as you go, or use Edit exercises to plan it."}
           </p>
@@ -89,9 +111,11 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
         <Link href={`/session/${session.id}/edit`} className={btnSecondary}>
           Edit schedule &amp; details
         </Link>
-        <Link href={`/session/${session.id}/customize`} className={btnSecondary}>
-          Edit exercises
-        </Link>
+        {session.items === null ? null : (
+          <Link href={`/session/${session.id}/customize`} className={btnSecondary}>
+            Edit exercises
+          </Link>
+        )}
         <Link href={`/session/${session.id}/post`} className={btnSecondary}>
           Post update
         </Link>
@@ -112,7 +136,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
  * quick workout, or one added from scratch) opens as a free-form workout, and
  * an unfinished workout is resumed from its log, not from the plan.
  */
-function WorkoutCallout({ sessionId, log }: { sessionId: string; log: WorkoutLog | null }) {
+function WorkoutCallout({ sessionId, log }: { sessionId: string; log: ReadableWorkoutLog | null }) {
   const href = `/workout/${sessionId}`;
   if (log?.status === "completed") {
     const summary = summarize(log.entries);

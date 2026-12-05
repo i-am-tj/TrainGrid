@@ -330,7 +330,7 @@ describe.skipIf(!integrationReady)("data layer (local Supabase)", () => {
       await savePersonalRoutine(a.db, copyId, { name: "My edited copy", category: "strength", items: [{ name: "Front Squat", instruction: "5 × 3" }] });
 
       const after = await getSession(a.db, a.id, session.id);
-      expect(after!.items.map((item) => item.name)).toEqual(["Back Squat", "Romanian Deadlift"]);
+      expect(after!.items!.map((item) => item.name)).toEqual(["Back Squat", "Romanian Deadlift"]);
       // And the GLOBAL routine is untouched by editing the copy.
       expect((await getRoutine(a.db, a.id, globalId))!.items.map((item) => item.name)).toEqual(["Back Squat", "Romanian Deadlift"]);
     });
@@ -357,11 +357,11 @@ describe.skipIf(!integrationReady)("data layer (local Supabase)", () => {
         startTime: "07:30",
         sourceRoutineId: routineId,
       });
-      expect(session.items.map((item) => [item.name, item.instruction])).toEqual([["Back Squat", "4 × 5"]]);
+      expect(session.items!.map((item) => [item.name, item.instruction])).toEqual([["Back Squat", "4 × 5"]]);
 
       const routine = await getRoutine(a.db, a.id, routineId);
-      expect(session.items[0]!.sourceItemId).toBe(routine!.items[0]!.id);
-      expect(session.items[0]!.id).not.toBe(routine!.items[0]!.id);
+      expect(session.items![0]!.sourceItemId).toBe(routine!.items[0]!.id);
+      expect(session.items![0]!.id).not.toBe(routine!.items[0]!.id);
 
       await savePersonalRoutine(a.db, routineId, {
         name: "A Lower renamed",
@@ -370,7 +370,7 @@ describe.skipIf(!integrationReady)("data layer (local Supabase)", () => {
       });
       const after = await getSession(a.db, a.id, session.id);
       expect(after!.name).toBe("A Lower");
-      expect(after!.items.map((item) => [item.name, item.instruction])).toEqual([["Back Squat", "4 × 5"]]);
+      expect(after!.items!.map((item) => [item.name, item.instruction])).toEqual([["Back Squat", "4 × 5"]]);
     });
 
     it("D3: deleting the source routine keeps the session and clears the link", async () => {
@@ -384,7 +384,7 @@ describe.skipIf(!integrationReady)("data layer (local Supabase)", () => {
 
       const after = await getSession(a.db, a.id, session.id);
       expect(after!.sourceRoutineId).toBeNull();
-      expect(after!.items.map((item) => item.name)).toEqual(["Easy run"]);
+      expect(after!.items!.map((item) => item.name)).toEqual(["Easy run"]);
     });
 
     it("E2-05: a scheduled GLOBAL routine survives later seed edits and the routine's removal", async () => {
@@ -393,9 +393,9 @@ describe.skipIf(!integrationReady)("data layer (local Supabase)", () => {
         const session = await scheduleRoutine(a.db, a.id, { routineId: sourceId, date: MONDAY });
         const source = await getRoutine(a.db, a.id, sourceId);
         expect(session.sourceRoutineId).toBe(sourceId);
-        expect(session.items.map((item) => item.sourceItemId)).toEqual(source!.items.map((item) => item.id));
+        expect(session.items!.map((item) => item.sourceItemId)).toEqual(source!.items.map((item) => item.id));
         // Fresh item ids: the snapshot is a copy, not a reference.
-        for (const item of session.items) expect(source!.items.map((s) => s.id)).not.toContain(item.id);
+        for (const item of session.items!) expect(source!.items.map((s) => s.id)).not.toContain(item.id);
 
         // Seed maintenance rewrites the shared content (only possible with the secret key).
         const admin = service();
@@ -403,7 +403,7 @@ describe.skipIf(!integrationReady)("data layer (local Supabase)", () => {
         await admin.from("workout_items").update({ name: "Sumo Deadlift", instruction: "5 × 3" }).eq("routine_id", sourceId);
         const edited = await getSession(a.db, a.id, session.id);
         expect(edited!.name).toBe("IT Global Snapshot");
-        expect(edited!.items.map((item) => [item.name, item.instruction])).toEqual([
+        expect(edited!.items!.map((item) => [item.name, item.instruction])).toEqual([
           ["Deadlift", "3 × 8"],
           ["Hip Thrust", "3 × 8"],
         ]);
@@ -411,7 +411,7 @@ describe.skipIf(!integrationReady)("data layer (local Supabase)", () => {
         await deleteGlobalRoutine(sourceId);
         const removed = await getSession(a.db, a.id, session.id);
         expect(removed!.sourceRoutineId).toBeNull();
-        expect(removed!.items.map((item) => item.name)).toEqual(["Deadlift", "Hip Thrust"]);
+        expect(removed!.items!.map((item) => item.name)).toEqual(["Deadlift", "Hip Thrust"]);
       } finally {
         await deleteGlobalRoutine(sourceId);
       }
@@ -419,7 +419,7 @@ describe.skipIf(!integrationReady)("data layer (local Supabase)", () => {
 
     it("schedules a GLOBAL routine and an ad-hoc session; untimed sorts first", async () => {
       const timed = await scheduleRoutine(a.db, a.id, { routineId: globalId, date: WEDNESDAY, startTime: "18:00" });
-      expect(timed.items.map((item) => item.name)).toEqual(["Back Squat", "Romanian Deadlift"]);
+      expect(timed.items!.map((item) => item.name)).toEqual(["Back Squat", "Romanian Deadlift"]);
 
       const untimed = await createAdhocSession(a.db, a.id, {
         name: "Mobility",
@@ -428,7 +428,7 @@ describe.skipIf(!integrationReady)("data layer (local Supabase)", () => {
         items: [{ name: "Hip openers", notes: "Rest: 2 min" }],
       });
       expect(untimed.startTime).toBeNull();
-      expect(untimed.items[0]).toMatchObject({ notes: "Rest: 2 min", rest: "", sourceItemId: null });
+      expect(untimed.items![0]).toMatchObject({ notes: "Rest: 2 min", rest: "", sourceItemId: null });
 
       const wednesday = (await listSessionsForWeek(a.db, a.id, WEEK)).filter((s) => s.date === WEDNESDAY);
       const names = wednesday.map((s) => s.name);
@@ -447,14 +447,14 @@ describe.skipIf(!integrationReady)("data layer (local Supabase)", () => {
       });
       expect(moved).toMatchObject({ date: "2026-11-13", day: 5, startTime: "06:00", durationMinutes: 45 });
 
-      const keptId = moved.items[0]!.id;
+      const keptId = moved.items![0]!.id;
       const customised = await replaceSessionItems(a.db, a.id, original.id, [
         { id: keptId, name: "Back Squat", instruction: "5 × 3" },
         { name: "Plank", instruction: "3 × 45 s" },
       ]);
-      expect(customised.items.map((item) => item.name)).toEqual(["Back Squat", "Plank"]);
-      expect(customised.items[0]!.id).toBe(keptId);
-      expect(customised.items[0]!.sourceItemId).toBe(moved.items[0]!.sourceItemId);
+      expect(customised.items!.map((item) => item.name)).toEqual(["Back Squat", "Plank"]);
+      expect(customised.items![0]!.id).toBe(keptId);
+      expect(customised.items![0]!.sourceItemId).toBe(moved.items![0]!.sourceItemId);
 
       const routine = await getRoutine(a.db, a.id, globalId);
       expect(routine!.items.map((item) => item.instruction)).toEqual(["3 × 8", "3 × 8"]);
@@ -469,10 +469,10 @@ describe.skipIf(!integrationReady)("data layer (local Supabase)", () => {
 
       const dest = await listSessionsForWeek(a.db, a.id, NEXT_WEEK);
       expect(dest).toHaveLength(source.length);
-      const sourceIds = new Set(source.flatMap((s) => [s.id, ...s.items.map((i) => i.id)]));
+      const sourceIds = new Set(source.flatMap((s) => [s.id, ...s.items!.map((i) => i.id)]));
       for (const session of dest) {
         expect(sourceIds.has(session.id)).toBe(false);
-        for (const item of session.items) expect(sourceIds.has(item.id)).toBe(false);
+        for (const item of session.items!) expect(sourceIds.has(item.id)).toBe(false);
       }
       expect(dest.map((s) => [s.day, s.startTime, s.name]).sort()).toEqual(
         source.map((s) => [s.day, s.startTime, s.name]).sort(),
@@ -643,7 +643,7 @@ describe.skipIf(!integrationReady)("data layer (local Supabase)", () => {
   describe("export", () => {
     it("D10: contains only the caller's own routines and sessions", async () => {
       const data = await exportUserData(a.db, a.id);
-      expect(data).toMatchObject({ format: "traingrid-export", version: 6, complete: true });
+      expect(data).toMatchObject({ format: "traingrid-export", version: 7, complete: true });
 
       const allA = await service().from("scheduled_sessions").select("id").eq("user_id", a.id);
       expect(data.sessions.map((s) => s.id).sort()).toEqual(allA.data!.map((r) => r.id).sort());

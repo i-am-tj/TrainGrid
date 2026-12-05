@@ -8,6 +8,7 @@ import {
   workoutEntriesSchema,
   workoutProgressSchema,
   type PreviousPerformance,
+  type ReadableWorkoutLog,
   type WeightUnit,
   type WorkoutEntries,
   type WorkoutLog,
@@ -44,9 +45,21 @@ const NOT_FOUND = () => new DataError("not_found", "Workout not found.");
  * which one to keep.
  */
 export class WorkoutConflictError extends Error {
-  constructor(readonly latest: WorkoutLog) {
+  constructor(readonly latest: ReadableWorkoutLog) {
     super("The workout was changed somewhere else.");
     this.name = "WorkoutConflictError";
+  }
+}
+
+/**
+ * The stored sets cannot be read (REC-04), so nothing may be saved over them:
+ * a save would replace the member's record with whatever the screen showed.
+ * The original stays as it is until the member discards it themselves.
+ */
+export class UnreadableWorkoutError extends Error {
+  constructor() {
+    super("The saved sets of this workout can't be read.");
+    this.name = "UnreadableWorkoutError";
   }
 }
 
@@ -89,13 +102,36 @@ const STALE_WRITE = "PT409";
 async function conflictOrNotFound(db: Db, userId: string, id: string): Promise<never> {
   const latest = await getWorkoutLog(db, userId, id);
   if (!latest) throw NOT_FOUND();
-  throw new WorkoutConflictError(latest);
+  if (latest.entries === null) throw new UnreadableWorkoutError();
+  throw new WorkoutConflictError({ ...latest, entries: latest.entries });
 }
 
-function entriesFromJson(value: Json): WorkoutEntries {
+/**
+ * The stored sets, or null when they cannot be read: a legacy or incompatible
+ * document passes the database's envelope checks (object, version 1, an
+ * items array) but not every field. Never read as "no sets" (REC-04).
+ */
+export function readEntries(value: Json): WorkoutEntries | null {
   const parsed = workoutEntriesSchema.safeParse(value);
-  // A log that no longer reads is shown as empty rather than breaking the page.
-  return parsed.success ? parsed.data : EMPTY_ENTRIES;
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * Refuses a write over a log whose stored sets cannot be read. Read first, in
+ * its own request: save_workout and finish_workout would otherwise replace
+ * the document with what the screen sent. Only the app writes entries, and it
+ * only writes readable ones, so a log cannot become unreadable in between.
+ */
+async function refuseUnreadable(db: Db, userId: string, id: string): Promise<void> {
+  const { data, error } = await db
+    .from("workout_logs")
+    .select("entries")
+    .eq("session_id", id)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw new Error("Could not save the workout.");
+  // No log: the write itself says not found.
+  if (data && readEntries(data.entries) === null) throw new UnreadableWorkoutError();
 }
 
 function entriesToJson(entries: WorkoutEntries): NonNullable<Json> {
@@ -114,7 +150,7 @@ export function logFromRow(row: LogRow): WorkoutLog {
     startedAt: row.started_at,
     finishedAt: row.finished_at,
     unit: unitOf(row.unit),
-    entries: entriesFromJson(row.entries),
+    entries: readEntries(row.entries),
     notes: row.notes,
     updatedAt: row.updated_at,
   };
@@ -141,8 +177,9 @@ export async function getWorkoutLog(db: Db, userId: string, rawSessionId: unknow
 
 /**
  * Starts the workout for one of the member's sessions, or returns the one
- * already started (a second tap, or another device). The insert policy
- * refuses a session that is not the caller's own.
+ * already started (a second tap, or another device), as it is stored, even
+ * when its sets cannot be read. The insert policy refuses a session that is
+ * not the caller's own.
  */
 export async function startWorkout(
   db: Db,
@@ -182,7 +219,8 @@ export async function startWorkout(
 /**
  * Saves progress (sets, unit, notes) on top of the version in `check` and
  * returns the new version (`updated_at`). Refuses to overwrite a newer save
- * from somewhere else (WriteCheck).
+ * from somewhere else (WriteCheck), or stored sets that cannot be read
+ * (UnreadableWorkoutError).
  */
 export async function saveWorkout(
   db: Db,
@@ -193,6 +231,7 @@ export async function saveWorkout(
 ): Promise<string> {
   const id = sessionId(rawSessionId);
   const parsed = validate(workoutProgressSchema, input);
+  await refuseUnreadable(db, userId, id);
   const { data, error } = await db.rpc("save_workout", {
     p_session_id: id,
     p_unit: parsed.unit,
@@ -221,7 +260,8 @@ const quickNameSchema = z.string().trim().min(1, "Name your workout.").max(200, 
  * workout is never left finished under its placeholder name (F18).
  *
  * A log saved somewhere else since the version in `check` is not finished,
- * and WorkoutConflictError carries it (WriteCheck).
+ * and WorkoutConflictError carries it (WriteCheck). A log whose stored sets
+ * cannot be read is never saved over (UnreadableWorkoutError).
  */
 export async function finishWorkout(
   db: Db,
@@ -231,11 +271,12 @@ export async function finishWorkout(
   rawFinishedAt: unknown,
   check: WriteCheck,
   rawName?: unknown,
-): Promise<WorkoutLog> {
+): Promise<ReadableWorkoutLog> {
   const id = sessionId(rawSessionId);
   const parsed = validate(workoutProgressSchema, input);
   const name = rawName === undefined ? undefined : validate(quickNameSchema, rawName);
   const requested = typeof rawFinishedAt === "string" ? Date.parse(rawFinishedAt) : Number.NaN;
+  await refuseUnreadable(db, userId, id);
 
   const { data, error } = await db
     .rpc("finish_workout", {
@@ -255,7 +296,10 @@ export async function finishWorkout(
     throw new Error("Could not finish the workout.");
   }
   if (!data) throw NOT_FOUND();
-  return logFromRow(data);
+  const log = logFromRow(data);
+  // What was just written, so readable; checked rather than assumed.
+  if (log.entries === null) throw new UnreadableWorkoutError();
+  return { ...log, entries: log.entries };
 }
 
 /**
@@ -324,10 +368,10 @@ export async function recentPerformances(
     .limit(HISTORY_LIMIT);
   if (error) throw new Error("Could not load your history.");
   return latestPerformances(
-    data.map((row) => ({
-      finishedAt: row.finished_at ?? "",
-      unit: unitOf(row.unit),
-      entries: entriesFromJson(row.entries),
-    })),
+    data.flatMap((row) => {
+      // A workout whose sets can't be read has no "last time" to offer.
+      const entries = readEntries(row.entries);
+      return entries ? [{ finishedAt: row.finished_at ?? "", unit: unitOf(row.unit), entries }] : [];
+    }),
   );
 }

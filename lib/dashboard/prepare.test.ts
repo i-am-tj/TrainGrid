@@ -21,7 +21,7 @@ function session(overrides: Partial<ScheduledSessionRecord> & { id: string; date
   };
 }
 
-const item = (equipment: ScheduledSessionRecord["items"][number]["equipment"]) => ({
+const item = (equipment: NonNullable<ScheduledSessionRecord["items"]>[number]["equipment"]) => ({
   id: crypto.randomUUID(),
   sourceItemId: null,
   name: "Item",
@@ -159,5 +159,9 @@ describe("helpers", () => {
     expect(sessionDetail(session({ id: "x", date: "2026-11-18", notes: "  Easy   shakeout " }))).toBe("Easy shakeout");
     expect(sessionDetail(session({ id: "x", date: "2026-11-18", notes: "n".repeat(300) }))).toHaveLength(140);
     expect(sessionDetail(session({ id: "x", date: "2026-11-18" }))).toBe("");
+    // Unreadable exercises (REC-04) are never summarised as nothing planned.
+    expect(sessionDetail(session({ id: "x", date: "2026-11-18", items: null, notes: "" }))).toBe(
+      "Can’t read this session’s exercises.",
+    );
   });
 });

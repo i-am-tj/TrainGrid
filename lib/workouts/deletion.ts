@@ -25,7 +25,14 @@ export function sessionDeletion({
   fromRoutine: boolean;
 }): SessionDeletion {
   const consequences: string[] = [];
-  if (log) {
+  if (log && log.entries === null) {
+    // Its sets can't be read, so they can't be counted; never "0 sets" (REC-04).
+    consequences.push(
+      log.status === "completed"
+        ? "Your finished workout, whose saved sets TrainGrid can’t read, and its notes are deleted for good."
+        : "The workout you started, whose saved sets TrainGrid can’t read, is deleted for good.",
+    );
+  } else if (log?.entries) {
     const { setsDone, volume } = summarize(log.entries);
     const sets = `${setsDone} ${setsDone === 1 ? "set" : "sets"}`;
     const lifted = volume > 0 ? `, ${formatVolume(volume)} ${log.unit} lifted` : "";

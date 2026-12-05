@@ -3,7 +3,7 @@ import {
   workoutProgressSchema,
   type WeightUnit,
   type WorkoutEntries,
-  type WorkoutLog,
+  type ReadableWorkoutLog,
   type WorkoutProgress,
 } from "./model";
 
@@ -84,13 +84,13 @@ export function nextWrite(
 }
 
 /** Whether a draft may hold changes TrainGrid does not have. */
-function mayBeUnsaved(draft: WorkoutDraft, log: WorkoutLog): boolean {
+function mayBeUnsaved(draft: WorkoutDraft, log: ReadableWorkoutLog): boolean {
   // Before versions: the newer of the two by this phone's clock.
   return draft.base ? draft.pending === true : draft.savedAt > Date.parse(log.updatedAt);
 }
 
 /** The draft to restore: unsaved changes first (the latest of them), else the newest saved copy. */
-export function pickDraft<T extends WorkoutDraft>(drafts: readonly T[], log: WorkoutLog): T | null {
+export function pickDraft<T extends WorkoutDraft>(drafts: readonly T[], log: ReadableWorkoutLog): T | null {
   const unsaved = drafts.filter((draft) => mayBeUnsaved(draft, log)).sort((a, b) => b.savedAt - a.savedAt);
   if (unsaved[0]) return unsaved[0];
   return drafts.reduce<T | null>((best, draft) => {
@@ -100,7 +100,7 @@ export function pickDraft<T extends WorkoutDraft>(drafts: readonly T[], log: Wor
 }
 
 /** Whether a draft that was not picked can go: TrainGrid already has it. */
-export function isSettled(draft: WorkoutDraft, log: WorkoutLog): boolean {
+export function isSettled(draft: WorkoutDraft, log: ReadableWorkoutLog): boolean {
   return !mayBeUnsaved(draft, log);
 }
 
@@ -112,7 +112,7 @@ export function isSettled(draft: WorkoutDraft, log: WorkoutLog): boolean {
  *   resend  restore it and send it; TrainGrid refuses it if somebody else saved since
  *   ask     restore it, but somebody else saved since: the member chooses
  */
-export function restorePlan(draft: WorkoutDraft, log: WorkoutLog): "ignore" | "ahead" | "resend" | "ask" {
+export function restorePlan(draft: WorkoutDraft, log: ReadableWorkoutLog): "ignore" | "ahead" | "resend" | "ask" {
   // Drafts kept before writes had ids were never restored onto a finished workout.
   if (log.status === "completed" && draft.write === undefined) return "ignore";
   const same = sameProgress(draft, log);

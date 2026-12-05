@@ -47,4 +47,18 @@ describe("sessionDeletion", () => {
     });
     expect(result.consequences[0]).toBe("The workout you started (1 set logged so far) is deleted for good.");
   });
+
+  it("never counts unreadable sets as none", () => {
+    const result = sessionDeletion({
+      name: "Legacy lift",
+      dateLabel: "Monday 9 November",
+      log: { status: "completed", unit: "kg", entries: null },
+      fromRoutine: false,
+    });
+    expect(result.confirmLabel).toBe("Delete session and workout");
+    expect(result.consequences[0]).toBe(
+      "Your finished workout, whose saved sets TrainGrid can’t read, and its notes are deleted for good.",
+    );
+    expect(result.consequences.join(" ")).not.toMatch(/0 sets/);
+  });
 });

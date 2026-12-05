@@ -24,8 +24,8 @@ import {
   type SetMode,
   type PreviousPerformance,
   type WeightUnit,
+  type ReadableWorkoutLog,
   type WorkoutEntries,
-  type WorkoutLog,
 } from "@/lib/workouts/model";
 import type { SessionType } from "@/lib/domain";
 import type { WorkoutDraft } from "@/lib/workouts/writes";
@@ -126,7 +126,8 @@ export function WorkoutPlayer({
 }: {
   session: WorkoutSessionInfo;
   exercises: PlannedExercise[];
-  log: WorkoutLog | null;
+  /** Only a log whose sets could be read: the page shows UnreadableWorkout for any other (REC-04). */
+  log: ReadableWorkoutLog | null;
   previous: Record<string, PreviousPerformance>;
   /** "Last time" by exercise name, for exercises added during a free-form workout. */
   previousByName?: Record<string, PreviousPerformance>;
@@ -177,6 +178,12 @@ export function WorkoutPlayer({
   });
   useWakeLock(active);
   const { prime, chime } = useChime();
+
+  // TrainGrid can't read the stored sets and saved nothing over them: the page
+  // shows that state instead of this screen (REC-04).
+  useEffect(() => {
+    if (autosave.state === "unreadable") router.refresh();
+  }, [autosave.state, router]);
   const now = useNow(active, rest ? 250 : 1000);
 
   // This quick workout has opened: Home's next Start an unplanned workout is a new one.
@@ -391,6 +398,12 @@ export function WorkoutPlayer({
       );
       return;
     }
+    // Already started somewhere else, and its sets can't be read: never start over
+    // them. The page shows that workout as it is stored (REC-04).
+    if (result.value.entries === null) {
+      router.refresh();
+      return;
+    }
     const aligned = align(result.value.entries);
     // Already started somewhere else: that workout, with its notes, at its version.
     autosave.adopt({ unit: result.value.unit, entries: aligned.entries, notes: result.value.notes }, result.value.updatedAt);
@@ -423,6 +436,8 @@ export function WorkoutPlayer({
         setFinishOpen(false);
         return;
       }
+      // Nothing was saved over sets TrainGrid can't read; the page shows them instead.
+      if (result?.reason === "unreadable") return;
       setProblem("Couldn’t finish just now — no connection? Your sets are saved on this phone. Try again in a moment.");
       return;
     }
@@ -972,7 +987,7 @@ function ConflictDialog({
   onTakeOther,
 }: {
   mine: WorkoutEntries;
-  other: WorkoutLog | null;
+  other: ReadableWorkoutLog | null;
   onKeepMine: () => void;
   onTakeOther: () => void;
 }) {
@@ -1027,6 +1042,7 @@ function ConflictDialog({
 }
 
 function SaveBadge({ state }: { state: SaveState }) {
+  if (state === "unreadable") return <span className="font-medium text-amber-700">Not saved</span>;
   if (state === "conflict") return <span className="font-medium text-amber-700">Not saved: changed elsewhere</span>;
   if (state === "offline") return <span className="font-medium text-amber-700">Saved on this phone</span>;
   if (state === "saving") return <span>Saving…</span>;

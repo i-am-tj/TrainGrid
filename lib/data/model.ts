@@ -61,7 +61,13 @@ export type ScheduledSessionRecord = {
   sourceRoutineId: string | null;
   /** "quick": started on the spot from Home, with exercises added during the workout. */
   origin?: "planned" | "quick";
-  items: SnapshotItem[];
+  /**
+   * The session's own copy of the workout, or null when the stored snapshot
+   * cannot be read (a legacy or incompatible document: REC-04). Null is never
+   * "nothing planned": show that the exercises can't be read, and never
+   * save over them.
+   */
+  items: SnapshotItem[] | null;
   /** The live workout for this session: started, finished, or not yet (null). */
   workoutStatus?: WorkoutStatus | null;
 };

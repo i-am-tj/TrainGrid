@@ -12,5 +12,6 @@ export function toPlannerSession(session: ScheduledSessionRecord): PlannerSessio
     time: session.startTime,
     durationMinutes: session.durationMinutes,
     ...(session.workoutStatus === "completed" ? { completed: true } : {}),
+    ...(session.items === null ? { unreadable: true } : {}),
   };
 }

@@ -6,6 +6,7 @@ import { DataError } from "@/lib/data/model";
 import { memberData } from "@/lib/data/server";
 import { deleteSession, getSession } from "@/lib/data/sessions";
 import {
+  UnreadableWorkoutError,
   WorkoutConflictError,
   discardWorkout,
   finishWorkout,
@@ -14,7 +15,7 @@ import {
   startWorkout,
 } from "@/lib/data/workouts";
 import { getRequestToday } from "@/lib/today";
-import type { WorkoutLog, WorkoutProgress } from "./model";
+import type { ReadableWorkoutLog, WorkoutLog, WorkoutProgress } from "./model";
 
 /**
  * The workout screen's mutations. Called from event handlers, so each
@@ -26,15 +27,17 @@ import type { WorkoutLog, WorkoutProgress } from "./model";
 
 export type WorkoutActionResult<T> =
   | { ok: true; value: T }
-  | { ok: false; reason: "invalid" | "not_found" | "failed" }
+  /** unreadable: the stored sets can't be read, so nothing was saved over them (REC-04). */
+  | { ok: false; reason: "invalid" | "not_found" | "failed" | "unreadable" }
   /** Saved somewhere else (another tab or device) since this screen last saw it; `latest` is that version. */
-  | { ok: false; reason: "conflict"; latest: WorkoutLog };
+  | { ok: false; reason: "conflict"; latest: ReadableWorkoutLog };
 
 async function attempt<T>(run: () => Promise<T>): Promise<WorkoutActionResult<T>> {
   try {
     return { ok: true, value: await run() };
   } catch (error) {
     if (error instanceof WorkoutConflictError) return { ok: false, reason: "conflict", latest: error.latest };
+    if (error instanceof UnreadableWorkoutError) return { ok: false, reason: "unreadable" };
     if (error instanceof DataError) return { ok: false, reason: error.code === "unavailable" ? "failed" : error.code };
     // memberData() redirects a signed-out visitor; let Next handle that.
     if (error instanceof Error && "digest" in error) throw error;
@@ -95,7 +98,7 @@ export async function finishWorkoutAction(
   finishedAt: string,
   check: WorkoutWriteCheck,
   name?: string,
-): Promise<WorkoutActionResult<WorkoutLog>> {
+): Promise<WorkoutActionResult<ReadableWorkoutLog>> {
   const { db, userId } = await memberData();
   const result = await attempt(() => finishWorkout(db, userId, sessionId, progress, finishedAt, required(check), name));
   if (result.ok) revalidateMemberPages();

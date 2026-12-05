@@ -61,6 +61,8 @@ export type PlannerSession = {
   durationMinutes: number | null;
   /** True once the live workout for this session is finished. */
   completed?: boolean;
+  /** True when the session's stored exercises can't be read (REC-04). */
+  unreadable?: boolean;
 };
 
 export function isSessionType(value: string): value is SessionType {

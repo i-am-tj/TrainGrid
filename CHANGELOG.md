@@ -35,6 +35,11 @@ in the app at `/whats-new`.
   trying again opens the workout that started instead of making a second one, and a failed start
   leaves nothing behind. Finishing a quick workout saves it and its name together, so it is never
   left as “Quick lift”.
+- **A workout TrainGrid can’t read is never shown as empty**: if the sets of a workout, or the
+  exercises of a session, were saved in a form this version can’t read, TrainGrid now says so
+  instead of showing “0 sets” or “Nothing planned”, and the rest of your week still opens. Nothing
+  is saved over that record: the workout screen doesn’t open on it, and it stays exactly as stored,
+  in your data download, until you choose to discard it.
 
 ### A complete data download
 
@@ -43,8 +48,11 @@ in the app at `/whats-new`.
 - **Quick workouts stay quick**: workouts you started from Home are marked as quick in the file
   (they used to look planned), and each post includes the workout totals it showed.
 - **Honest about gaps**: if a part of your data can’t be read (for example social, before it is
-  available), the file says so (`complete: false`) instead of listing it as empty. The export
-  format is now version 6 (docs/DATA_FORMAT.md).
+  available), the file says so (`complete: false`) instead of listing it as empty.
+- **Records TrainGrid can’t read are kept, not emptied**: a session or workout saved in a form
+  TrainGrid can’t read is in the file exactly as stored, listed under `unreadable` and marked
+  `partial`, so the file never reports it as complete with no sets. The export format is now
+  version 7 (docs/DATA_FORMAT.md); a file with nothing unreadable reads the same as version 6.
 
 ### Your data, your call
 
