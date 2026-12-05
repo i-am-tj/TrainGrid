@@ -322,7 +322,7 @@ describe.skipIf(!integrationReady)("quick workouts, workout posts, likes and com
       await likePost(cyd.db, postId);
       const commentId = await addComment(cyd.db, postId, "Exported comment");
       const data = await exportUserData(cyd.db, cyd.id);
-      expect(data.version).toBe(6);
+      expect(data.version).toBe(7);
       expect(data.social!.comments).toContainEqual(expect.objectContaining({ id: commentId, postId, body: "Exported comment" }));
       expect(data.social!.likes).toContainEqual(expect.objectContaining({ postId }));
     });

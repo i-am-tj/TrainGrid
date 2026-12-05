@@ -27,7 +27,8 @@ async function PostSessionPageContent({ params }: { params: Promise<{ id: string
   const today = await getRequestToday();
   const log = await getWorkoutLog(db, userId, session.id);
   const workout: FinishedWorkout | null =
-    log?.status === "completed" && log.finishedAt
+    // Sets that can't be read have no totals to show (REC-04).
+    log?.status === "completed" && log.finishedAt && log.entries
       ? (() => {
           const totals = summarize(log.entries);
           return { minutes: trainedMinutes(log.startedAt, log.finishedAt), sets: totals.setsDone, volume: totals.volume, unit: log.unit };

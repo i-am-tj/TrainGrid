@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   copySnapshot,
   parseSnapshot,
+  readSnapshot,
   routineFromRow,
   sessionFromRow,
   snapshotFromInputItems,
@@ -123,5 +124,25 @@ describe("sessionFromRow", () => {
 
   it("keeps untimed sessions untimed", () => {
     expect(startTimeFromRow(null)).toBeNull();
+  });
+
+  // REC-04: one unreadable session must not fail the week or the download, nor look empty.
+  it("reads an unreadable snapshot as unreadable (items null), not as nothing planned", () => {
+    const stored = { version: 1, items: [{ id: "legacy", label: "Back Squat 5×5" }] };
+    expect(readSnapshot(stored)).toBeNull();
+    const session = sessionFromRow({
+      id: "s2",
+      date: "2026-11-10",
+      start_time: null,
+      name: "Legacy",
+      category: "strength",
+      duration_minutes: null,
+      notes: "",
+      source_routine_id: null,
+      snapshot: stored,
+    });
+    expect(session).toMatchObject({ id: "s2", name: "Legacy", weekId: "2026-W46", day: 2, items: null });
+    // Writes built on the stored snapshot still refuse it, so it is never replaced.
+    expect(() => parseSnapshot(stored)).toThrow(DataError);
   });
 });

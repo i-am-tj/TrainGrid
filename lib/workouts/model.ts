@@ -77,7 +77,13 @@ export const workoutProgressSchema = z.object({
 
 export type WorkoutProgress = z.input<typeof workoutProgressSchema>;
 
-/** A log as the app sees it. */
+/**
+ * A log as the app sees it.
+ *
+ * `entries` is null when the stored sets cannot be read (a legacy or
+ * incompatible document: REC-04). That is never a workout with no sets: show
+ * that the sets can't be read, and never save over it.
+ */
 export type WorkoutLog = {
   id: string;
   sessionId: string;
@@ -85,11 +91,18 @@ export type WorkoutLog = {
   startedAt: string;
   finishedAt: string | null;
   unit: WeightUnit;
-  entries: WorkoutEntries;
+  entries: WorkoutEntries | null;
   notes: string;
   /** The log's version: its updated_at, sent back with each save. */
   updatedAt: string;
 };
+
+/** A log whose sets could be read: the only kind the workout screen opens or saves. */
+export type ReadableWorkoutLog = WorkoutLog & { entries: WorkoutEntries };
+
+export function isReadableLog<T extends WorkoutLog>(log: T): log is T & { entries: WorkoutEntries } {
+  return log.entries !== null;
+}
 
 /**
  * Whether version `a` (an updated_at from TrainGrid) is later than `b`. Both

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { finishWorkoutAction, saveWorkoutAction, type WorkoutActionResult } from "@/lib/workouts/actions";
-import { type WorkoutLog } from "@/lib/workouts/model";
+import { type ReadableWorkoutLog } from "@/lib/workouts/model";
 import {
   isSettled,
   nextWrite,
@@ -133,7 +133,8 @@ export function writePreference(key: string, value: string) {
   }
 }
 
-export type SaveState = "idle" | "saving" | "saved" | "offline" | "conflict";
+/** unreadable: TrainGrid can't read the stored sets and refuses to save over them; saving has stopped (REC-04). */
+export type SaveState = "idle" | "saving" | "saved" | "offline" | "conflict" | "unreadable";
 
 /**
  * Saves progress twice: at once to this browser, and to TrainGrid a moment
@@ -148,7 +149,8 @@ export type SaveState = "idle" | "saving" | "saved" | "offline" | "conflict";
  * change go on top of it. If anybody else saved in between (another tab or
  * another device), nothing is overwritten: `conflict` holds the newer log and
  * saving stops until the member picks a version (keepMine, or adopt the other
- * one).
+ * one). If TrainGrid can't read the stored sets, saving stops for good
+ * (state "unreadable"): nothing here is sent over them.
  */
 export function useAutosave({
   sessionId,
@@ -163,11 +165,13 @@ export function useAutosave({
   version: string | null;
 }) {
   const [state, setState] = useState<SaveState>("idle");
-  const [conflict, setConflict] = useState<WorkoutLog | null>(null);
+  const [conflict, setConflict] = useState<ReadableWorkoutLog | null>(null);
   const latest = useRef(progress);
   const base = useRef(version);
   const dirty = useRef(false);
-  const blocked = useRef<WorkoutLog | null>(null);
+  const blocked = useRef<ReadableWorkoutLog | null>(null);
+  // The stored sets can't be read: nothing more is sent.
+  const stopped = useRef(false);
   // The last write TrainGrid has not confirmed or refused.
   const unconfirmed = useRef<WorkoutWrite | null>(null);
   // The write in progress, so only one goes to TrainGrid at a time.
@@ -238,7 +242,7 @@ export function useAutosave({
     [remember],
   );
 
-  const raise = useCallback((newer: WorkoutLog) => {
+  const raise = useCallback((newer: ReadableWorkoutLog) => {
     window.clearTimeout(timer.current);
     blocked.current = newer;
     dirty.current = true;
@@ -282,6 +286,11 @@ export function useAutosave({
         raise(result.latest);
         return null;
       }
+      if (result?.reason === "unreadable") {
+        window.clearTimeout(timer.current);
+        stopped.current = true;
+        setState("unreadable");
+      }
       // Refused outright: it did not reach the log, so nothing builds on it.
       if (result && result.reason !== "failed" && write !== before) {
         unconfirmed.current = before;
@@ -295,9 +304,9 @@ export function useAutosave({
   const flush = useCallback(async () => {
     window.clearTimeout(timer.current);
     // A write in progress sends later changes when it ends (see the loop).
-    if (running.current || blocked.current) return;
+    if (running.current || blocked.current || stopped.current) return;
     await exclusive(async () => {
-      while (dirty.current && !blocked.current) {
+      while (dirty.current && !blocked.current && !stopped.current) {
         const expected = base.current;
         if (expected === null) return;
         dirty.current = false;
@@ -314,7 +323,7 @@ export function useAutosave({
           continue;
         }
         dirty.current = true;
-        if (!blocked.current) setState("offline");
+        if (!blocked.current && !stopped.current) setState("offline");
         return;
       }
     });
@@ -371,7 +380,7 @@ export function useAutosave({
    */
   const restore = useCallback(
     async (
-      server: WorkoutLog,
+      server: ReadableWorkoutLog,
       signal: AbortSignal,
       show: (draft: WorkoutDraft) => Progress,
     ): Promise<{ draft: WorkoutDraft; shown: Progress | null; saved: boolean } | null> => {
@@ -465,12 +474,13 @@ export function useAutosave({
    * again after a lost reply sends the same write, with its first finish time.
    */
   const finish = useCallback(
-    async (finishedAt: string, name: string | undefined): Promise<WorkoutActionResult<WorkoutLog> | null> => {
+    async (finishedAt: string, name: string | undefined): Promise<WorkoutActionResult<ReadableWorkoutLog> | null> => {
       window.clearTimeout(timer.current);
       return exclusive(async () => {
         const wasDirty = dirty.current;
         for (let attempt = 0; attempt < 3; attempt += 1) {
           if (blocked.current) return { ok: false, reason: "conflict", latest: blocked.current };
+          if (stopped.current) return { ok: false, reason: "unreadable" };
           const expected = base.current;
           if (expected === null) return null;
           dirty.current = false;

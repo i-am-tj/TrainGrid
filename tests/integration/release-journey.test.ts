@@ -48,7 +48,7 @@ describe.skipIf(!integrationReady)("release journey (local Supabase)", () => {
     const week = await listSessionsForWeek(member.db, member.id, NEXT_WEEK);
     expect(week.map((session) => session.id)).toContain(planned.id);
 
-    const exercises = planned.items.map((item) => planExercise(item, planned.category));
+    const exercises = planned.items!.map((item) => planExercise(item, planned.category));
     const entries = initialEntries(exercises);
     await startWorkout(member.db, member.id, planned.id, { unit: "kg", entries });
     const progress = {
@@ -60,7 +60,7 @@ describe.skipIf(!integrationReady)("release journey (local Supabase)", () => {
     // Leave and come back: the log, not the plan, holds what was done.
     const resumed = await getWorkoutLog(member.db, member.id, planned.id);
     expect(resumed?.status).toBe("in_progress");
-    expect(resumed?.entries.items[0]?.sets.every((set) => set.done)).toBe(true);
+    expect(resumed?.entries?.items[0]?.sets.every((set) => set.done)).toBe(true);
 
     const finished = await finishWorkout(member.db, member.id, planned.id, { unit: "kg", entries: progress, notes: "Felt easy" }, new Date().toISOString(), await currentVersion(planned.id));
     expect(finished.status).toBe("completed");

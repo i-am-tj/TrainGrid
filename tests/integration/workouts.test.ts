@@ -47,7 +47,7 @@ describe.skipIf(!integrationReady)("workout logs (local Supabase)", () => {
       date: MONDAY,
       items: [{ name: "Bench Press", instruction: "3 × 5", rest: "2 min", equipment: ["barbell"] }],
     });
-    const plans = session.items.map((item) => planExercise(item, session.category));
+    const plans = session.items!.map((item) => planExercise(item, session.category));
     return { session, entries: initialEntries(plans) };
   }
 
@@ -148,7 +148,7 @@ describe.skipIf(!integrationReady)("workout logs (local Supabase)", () => {
   });
   const stored = async ({ session }: Lifted) => {
     const log = await getWorkoutLog(a.db, a.id, session.id);
-    return { status: log?.status, weights: log?.entries.items[0]!.sets.filter((s) => s.done).map((s) => s.weight) };
+    return { status: log?.status, weights: log?.entries?.items[0]!.sets.filter((s) => s.done).map((s) => s.weight) };
   };
   const refused = async (promise: Promise<unknown>) => {
     const error = await promise.catch((e: unknown) => e);

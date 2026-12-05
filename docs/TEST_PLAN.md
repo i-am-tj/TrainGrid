@@ -82,7 +82,7 @@ after each case. A populated directory stops the capture.
     ticked workout totals from the author's own completed log and never change; likes (once, own
     only, counts, viewer state) and comments (validation, visibility, author and post-author
     delete, no edits, 100 a day) follow the post's visibility, including after removal and
-    revocation; export v6; phone layout and axe checks. Starting and finishing are each one
+    revocation; export v7; phone layout and axe checks. Starting and finishing are each one
     transaction: a start or finish that fails part-way leaves nothing half-done, the same start
     sent again (in the browser: a lost response retried from the error page) returns the same
     workout, and another member's or a planned session's id is never adopted. In

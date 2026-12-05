@@ -69,6 +69,8 @@ export function formatDuration(minutes: number | null): string | null {
 
 /** A brief, honest summary of the session's own snapshot. */
 export function sessionDetail(session: ScheduledSessionRecord): string {
+  // Never "nothing planned": the stored exercises are there, just not readable (REC-04).
+  if (session.items === null) return "Can’t read this session’s exercises.";
   if (session.items.length > 0) {
     return routineAtAGlance(session.items.length, equipmentUsed(session.items));
   }

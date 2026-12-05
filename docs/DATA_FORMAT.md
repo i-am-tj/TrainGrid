@@ -92,6 +92,13 @@ Array order is display order. `source_item_id` is the routine item this was copi
 for blank sessions and items added later. The database rejects a snapshot that is not an object with
 `version` 1 and an `items` array; the app validates every field with Zod.
 
+A stored snapshot can pass the database's checks and still fail the app's (a legacy or incompatible
+document). The app then reads the session's items as **unreadable** (`items: null`), never as
+nothing planned: the session still shows in its week, its page says its exercises can't be read,
+and nothing that would rewrite the snapshot (Edit exercises, Duplicate Week, starting a workout)
+runs on it. Renaming or moving it keeps the stored snapshot as it is. See
+[unreadable records](#unreadable-records).
+
 ## Workout logs
 
 `public.workout_logs`: what the member actually did in a scheduled session (live workouts). One per
@@ -132,6 +139,26 @@ the plan (“4 × 5–6” is four sets with five reps suggested; “Rest: 2 min
 loaded equipment logs weight and reps, bodyweight logs reps, runs and distances log a tick per set)
 lives in `lib/workouts/model.ts`.
 
+As with snapshots, the database checks only the envelope (object, `version` 1, an `items` array,
+size). `entries` that fail the app's field checks are read as unreadable (`entries: null`), never as
+a workout with no sets.
+
+### Unreadable records
+
+A session snapshot or workout `entries` document the app can't read (REC-04) is kept exactly as
+stored and never overwritten by the app:
+
+- **On screen**: the week, calendar and Home still show every other session. The session's page and
+  the workout screen say the exercises or sets can't be read, instead of “Nothing planned” or
+  “0 sets”. The workout screen does not open on an unreadable log, so it is never saved over.
+- **On save**: the app never sends a save or finish for a log whose stored entries can't be read:
+  `saveWorkout` and `finishWorkout` (`lib/data/workouts.ts`) read the stored entries first and
+  refuse. The database functions themselves don't check fields, as before. Edit exercises and Duplicate Week
+  refuse an unreadable snapshot. The member's only way to replace an unreadable log is to discard
+  it, an explicit choice whose dialog says the stored record is deleted for good. There is no
+  repair, and no bulk rewrite of stored rows.
+- **In the download**: see [Export](#export).
+
 ## Membership
 
 `public.profiles`: `id` (the Supabase Auth user id), `display_name`, `avatar_url`, `revoked_at`.
@@ -147,10 +174,11 @@ Pending (neither accepted nor revoked), Accepted, or Revoked.
 ```json
 {
   "format": "traingrid-export",
-  "version": 6,
+  "version": 7,
   "exportedAt": "2026-11-13T09:00:00.000Z",
   "complete": true,
   "sections": { "routines": "included", "sessions": "included", "workoutLogs": "included", "social": "included" },
+  "unreadable": { "sessions": [], "workoutLogs": [] },
   "routines": [
     {
       "id": "…",
@@ -207,6 +235,36 @@ so the Data API's per-request row cap (`max_rows`) cannot shorten it. `sections`
 are in the file. A part that could not be read is `"unavailable"`, its key is `null` (today only
 `social`, before the social migration is applied), and `complete` is `false`; a valid file with
 empty lists therefore always means there was nothing to export.
+
+A section with records whose stored document can't be read (see
+[unreadable records](#unreadable-records)) is `"partial"`, and `complete` is `false`. Each such
+record stays in its list, in order, with its document as stored, and its id is listed under
+`unreadable`:
+
+```json
+{
+  "complete": false,
+  "sections": { "routines": "included", "sessions": "included", "workoutLogs": "partial", "social": "included" },
+  "unreadable": { "sessions": [], "workoutLogs": ["9b1f…"] },
+  "workoutLogs": [
+    { "id": "9b1f…", "sessionId": "…", "status": "completed", "startedAt": "…", "finishedAt": "…",
+      "unit": "kg", "notes": "", "updatedAt": "…",
+      "entries": null,
+      "storedEntries": { "version": 1, "items": [ { "item_id": "legacy-squat", "name": "Back Squat", "sets": [ … ] } ] } }
+  ]
+}
+```
+
+An unreadable session has `items: null` and `storedSnapshot`; an unreadable log has
+`entries: null` and `storedEntries`. Both stored copies are data, exactly as the database holds
+them: they may not follow the shapes above. Readable records never carry them.
+
+Version 7 added `unreadable`, the `"partial"` section state, and `items` / `entries` that are
+`null` with `storedSnapshot` / `storedEntries` beside them. Version 6 read an unreadable log as an
+empty `entries` list and reported the file complete, and one unreadable session failed the whole
+download. A version 6 reader that checks `complete` before trusting the file keeps working; one that
+reads `items` or `entries` must treat `null` as unreadable. A file with nothing unreadable differs
+from version 6 only in `version` and the empty `unreadable` lists.
 
 Version 6 added `complete`, `sections`, each session's `origin` (`planned`, or `quick` for a workout
 started from Home; earlier versions exported every session as if planned) and each post's `workout`
