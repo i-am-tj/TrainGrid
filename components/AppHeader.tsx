@@ -82,7 +82,8 @@ export async function AppHeader() {
     }
   }
   if (viewer.status !== "anonymous") {
-    items.push({ key: "sign-out", render: (c) => <SignOutButton className={`${c} disabled:opacity-60`} /> });
+    const userId = viewer.userId;
+    items.push({ key: "sign-out", render: (c) => <SignOutButton className={`${c} disabled:opacity-60`} userId={userId} /> });
   }
 
   const header = (

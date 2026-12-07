@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   alternates: canonicalUrl("/privacy") ? { canonical: canonicalUrl("/privacy")! } : undefined,
 };
 
-const UPDATED = "23 November 2026";
+const UPDATED = "8 December 2026";
 
 /**
  * The privacy notice. Written from what the code and database actually do;
@@ -95,8 +95,18 @@ export default function PrivacyPage() {
                 </li>
               </ul>
               <p>
-                Your light or dark mode choice is kept in your own browser’s storage and never sent
-                to TrainGrid. There are no analytics, advertising or tracking cookies.
+                While you log a workout, TrainGrid keeps a copy of it in this browser’s storage (the
+                sets, weights, notes and rest timer) so that losing signal never loses a set. It is
+                sent to TrainGrid as soon as it can be. When you sign out, copies TrainGrid already
+                has are removed. If some sets haven’t reached TrainGrid yet, you choose: keep them on
+                this browser, where they are sent the next time you open that workout here, or
+                discard them. Copies belonging to someone else who uses the same browser are left
+                for them.
+              </p>
+              <p>
+                Your light or dark mode choice, and the weight unit and sound setting of the workout
+                screen, are kept in your own browser’s storage too and never sent to TrainGrid. There
+                are no analytics, advertising or tracking cookies.
               </p>
             </>
           ),

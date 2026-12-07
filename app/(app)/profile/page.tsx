@@ -116,7 +116,7 @@ export default async function ProfilePage() {
                 <p className="mt-0.5 text-xs leading-5 text-stone-600">On this device. Your plan stays safe.</p>
               </div>
             </div>
-            <SignOutButton className={`${btnSecondaryCompact} disabled:opacity-60`} />
+            <SignOutButton className={`${btnSecondaryCompact} disabled:opacity-60`} userId={member.userId} />
           </div>
         </Card>
 

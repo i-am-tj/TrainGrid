@@ -73,6 +73,8 @@ export type WorkoutSessionInfo = {
   quick: boolean;
   /** No planned exercises: exercises are added during the workout. */
   freeForm: boolean;
+  /** The member's id, kept with the browser's draft of this workout (REC-09). */
+  owner: string;
 };
 
 type Phase = "ready" | "active" | "summary";
@@ -188,6 +190,7 @@ export function WorkoutPlayer({
   const active = phase === "active";
   const autosave = useAutosave({
     sessionId: session.id,
+    owner: session.owner,
     enabled: phase !== "ready",
     progress: { unit, entries, notes },
     version: log?.updatedAt ?? null,

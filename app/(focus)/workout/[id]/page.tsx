@@ -88,6 +88,7 @@ export default async function WorkoutPage({ params }: PageProps<"/workout/[id]">
         backHref,
         quick,
         freeForm,
+        owner: userId,
       }}
       exercises={exercises}
       log={readableLog}

@@ -127,6 +127,12 @@ after each case. A populated directory stops the capture.
     `tests/integration/mail-outcomes.test.ts`, `lib/admin/invitation-list.test.ts`,
     `lib/admin/invitation-model.test.ts` and `e2e/mail-outcomes.spec.ts` (the local mock provider
     drops the answer for a "lost" address and keeps idempotency keys).
+19. **Drafts on this browser (REC-09)** — signing out removes synced workout drafts and keeps
+    preferences; with unsynced sets the member keeps them (another member then using the browser
+    is not offered them, and they save when the first member opens the workout again) or discards
+    them, or cancels; another member's, ownerless and unreadable unsynced drafts are never
+    discarded; blocked storage never stops a sign-out. In `lib/workouts/draft-retention.test.ts`
+    and `e2e/draft-retention.spec.ts`.
 
 Several suites were confirmed able to fail: with RLS disabled, with the admin check removed, and
 against a simulated exposed function, the relevant tests failed.

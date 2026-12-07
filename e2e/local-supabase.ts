@@ -74,13 +74,19 @@ async function adoptSession(context: BrowserContext, baseURL: string, jar: Map<s
 export async function signInAsNewLocalUser(context: BrowserContext, baseURL: string) {
   const { client, jar } = cookieClient();
   const email = `e2e-${crypto.randomUUID()}@example.test`;
-  const { data, error } = await client.auth.signUp({
-    email,
-    password: `local-${crypto.randomUUID()}`,
-  });
+  const password = `local-${crypto.randomUUID()}`;
+  const { data, error } = await client.auth.signUp({ email, password });
   if (error || !data.session) throw new Error(`Local sign-up failed: ${error?.message}`);
   await adoptSession(context, baseURL, jar);
-  return { email, userId: data.session.user.id };
+  return { email, password, userId: data.session.user.id };
+}
+
+/** Signs the browser in again as a local test user made earlier (a shared browser, a second visit). */
+export async function signInAgainAsLocalUser(context: BrowserContext, baseURL: string, email: string, password: string) {
+  const { client, jar } = cookieClient();
+  const { error } = await client.auth.signInWithPassword({ email, password });
+  if (error) throw new Error(`Local sign-in failed: ${error.message}`);
+  await adoptSession(context, baseURL, jar);
 }
 
 /**
