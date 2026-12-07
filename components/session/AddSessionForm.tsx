@@ -36,6 +36,7 @@ function revealInvalid(event: FormEvent<HTMLFormElement>) {
 }
 
 export function AddSessionForm({
+  requestId,
   weekId,
   routines,
   initialDate,
@@ -43,6 +44,8 @@ export function AddSessionForm({
   initialTime,
   initialRoutineId,
 }: {
+  /** This scheduling request's id: sending the form again gives the same session (REC-07). */
+  requestId: string;
   /** The week the form was opened from, for Cancel. */
   weekId: string;
   routines: RoutineSummary[];
@@ -150,6 +153,7 @@ export function AddSessionForm({
       onInvalidCapture={revealInvalid}
       className="ui-panel space-y-5 p-4 sm:p-6"
     >
+      <input type="hidden" name="request" value={requestId} />
       <input type="hidden" name="from" value={from} />
       {from === "routine" ? (
         <input type="hidden" name="routineId" value={routineId} />

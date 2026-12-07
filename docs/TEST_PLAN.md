@@ -110,6 +110,13 @@ after each case. A populated directory stops the capture.
     appears at the top at once. In
     `tests/integration/reachable-lists.test.ts`, `lib/data/cursor.test.ts`,
     `lib/admin/invitation-model.test.ts` and `e2e/reachable-lists.spec.ts`.
+17. **Scheduling retries and stale edits (REC-07)** — the same scheduling request sent again
+    (routine or one-off) gives the same session, with the request id as its id; a second,
+    deliberate schedule on the same day gives a second one; the same id with other details is
+    refused, and another member's session id is never adopted; a form without a request id still
+    schedules. Editing details or customising a session on an old version is refused and keeps
+    the newer one, and the form opens again on it; a form without a version still saves. In
+    `tests/integration/scheduling-retry.test.ts` and `e2e/scheduling-retry.spec.ts`.
 
 Several suites were confirmed able to fail: with RLS disabled, with the admin check removed, and
 against a simulated exposed function, the relevant tests failed.

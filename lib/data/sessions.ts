@@ -26,6 +26,7 @@ import {
   type WorkoutItemInput,
 } from "./schemas";
 import { validate } from "./validate";
+import { z } from "zod";
 
 /**
  * The signed-in user's calendar.
@@ -39,9 +40,42 @@ import { validate } from "./validate";
  */
 
 const SESSION_COLUMNS =
-  "id, date, start_time, name, category, duration_minutes, notes, source_routine_id, origin, snapshot, workout_logs(status)";
+  "id, date, start_time, name, category, duration_minutes, notes, source_routine_id, origin, snapshot, updated_at, workout_logs(status)";
 
 const NOT_FOUND = () => new DataError("not_found", "Session not found.");
+
+/**
+ * The session changed (somewhere else: another tab or device) after the form
+ * that edits it was opened, so the edit was not saved over it (REC-07).
+ */
+export class SessionChangedError extends Error {
+  constructor(readonly sessionId: string) {
+    super("This session changed since you opened it.");
+    this.name = "SessionChangedError";
+  }
+}
+
+/** A version the server handed out (`updated_at`), sent back unchanged. */
+const versionSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/, "Unknown version.");
+
+/**
+ * The version an edit builds on, or null for a form opened before edits
+ * carried one (it is applied as before). Anything else is refused.
+ */
+function expectedVersion(raw: unknown): string | null {
+  if (raw === undefined || raw === null || raw === "") return null;
+  return validate(versionSchema, raw);
+}
+
+/** After an edit that matched no row: changed since (it exists), or gone. */
+async function changedOrNotFound(db: Db, userId: string, id: string): Promise<never> {
+  const { data, error } = await db.from("scheduled_sessions").select("id").eq("id", id).eq("user_id", userId).maybeSingle();
+  if (error) throw new Error("Could not update the session.");
+  if (data) throw new SessionChangedError(id);
+  throw NOT_FOUND();
+}
 
 async function readWeek(db: Db, userId: string, weekId: string) {
   const { start, end } = weekDateRange(weekId);
@@ -117,7 +151,11 @@ export async function getSession(
   return data ? sessionFromRow(data) : null;
 }
 
-/** Puts a routine on the calendar as a snapshot of its current items. */
+/**
+ * Puts a routine on the calendar as a snapshot of its current items. With a
+ * `requestId`, sending the same request again returns the session it made
+ * (insertSession).
+ */
 export async function scheduleRoutine(
   db: Db,
   userId: string,
@@ -127,7 +165,7 @@ export async function scheduleRoutine(
   const routine = await getRoutine(db, userId, parsed.routineId);
   if (!routine) throw new DataError("not_found", "Routine not found.");
 
-  return insertSession(db, {
+  return insertSession(db, parsed.requestId, {
     user_id: userId,
     date: parsed.date,
     start_time: parsed.startTime,
@@ -147,7 +185,7 @@ export async function createAdhocSession(
   input: AdhocSessionInput,
 ): Promise<ScheduledSessionRecord> {
   const parsed = validate(adhocSessionInputSchema, input);
-  return insertSession(db, {
+  return insertSession(db, parsed.requestId, {
     user_id: userId,
     date: parsed.date,
     start_time: parsed.startTime,
@@ -160,18 +198,25 @@ export async function createAdhocSession(
   });
 }
 
-/** Renames or reschedules one session. Its workout content is untouched. */
+/**
+ * Renames or reschedules one session. Its workout content is untouched. The
+ * form replaces every detail, so it is applied only to the version it was
+ * opened on (`rawVersion`, the session's `updatedAt`): SessionChangedError
+ * if the session changed since.
+ */
 export async function updateSessionDetails(
   db: Db,
   userId: string,
   rawId: unknown,
   input: SessionDetailsInput,
+  rawVersion?: unknown,
 ): Promise<ScheduledSessionRecord> {
   const id = idSchema.safeParse(rawId);
   if (!id.success) throw NOT_FOUND();
   const parsed = validate(sessionDetailsInputSchema, input);
+  const version = expectedVersion(rawVersion);
 
-  const { data, error } = await db
+  let query = db
     .from("scheduled_sessions")
     .update({
       date: parsed.date,
@@ -182,44 +227,53 @@ export async function updateSessionDetails(
       notes: parsed.notes,
     })
     .eq("id", id.data)
-    .eq("user_id", userId)
-    .select(SESSION_COLUMNS)
-    .maybeSingle();
+    .eq("user_id", userId);
+  if (version) query = query.eq("updated_at", version);
+  const { data, error } = await query.select(SESSION_COLUMNS).maybeSingle();
   if (error) throw new Error("Could not update the session.");
-  if (!data) throw NOT_FOUND();
+  if (!data) return version ? changedOrNotFound(db, userId, id.data) : Promise.reject(NOT_FOUND());
   return sessionFromRow(data);
 }
 
-/** Replaces the workout of one occurrence. The routine and other sessions are untouched. */
+/**
+ * Replaces the workout of one occurrence. The routine and other sessions are
+ * untouched. Like a details edit, applied only to the version the form was
+ * opened on (`rawVersion`): SessionChangedError if the session changed since.
+ */
 export async function replaceSessionItems(
   db: Db,
   userId: string,
   rawId: unknown,
   items: WorkoutItemInput[],
+  rawVersion?: unknown,
 ): Promise<ScheduledSessionRecord> {
   const id = idSchema.safeParse(rawId);
   if (!id.success) throw NOT_FOUND();
   const parsedItems = validate(sessionItemsInputSchema, items);
+  const version = expectedVersion(rawVersion);
 
-  const { data: row, error: readError } = await db
+  let read = db
     .from("scheduled_sessions")
     .select("snapshot")
     .eq("id", id.data)
-    .eq("user_id", userId)
-    .maybeSingle();
+    .eq("user_id", userId);
+  if (version) read = read.eq("updated_at", version);
+  const { data: row, error: readError } = await read.maybeSingle();
   if (readError) throw new Error("Could not load the session.");
-  if (!row) throw NOT_FOUND();
+  if (!row) return version ? changedOrNotFound(db, userId, id.data) : Promise.reject(NOT_FOUND());
 
+  // Item ids are kept from the stored snapshot; the write is still checked
+  // against the version, in case the session changed between the two calls.
   const snapshot = snapshotFromInputItems(parsedItems, parseSnapshot(row.snapshot));
-  const { data, error } = await db
+  let write = db
     .from("scheduled_sessions")
     .update({ snapshot: snapshotToJson(snapshot) })
     .eq("id", id.data)
-    .eq("user_id", userId)
-    .select(SESSION_COLUMNS)
-    .maybeSingle();
+    .eq("user_id", userId);
+  if (version) write = write.eq("updated_at", version);
+  const { data, error } = await write.select(SESSION_COLUMNS).maybeSingle();
   if (error) throw new Error("Could not update the session.");
-  if (!data) throw NOT_FOUND();
+  if (!data) return version ? changedOrNotFound(db, userId, id.data) : Promise.reject(NOT_FOUND());
   return sessionFromRow(data);
 }
 
@@ -271,6 +325,8 @@ export async function duplicateWeek(
 }
 
 type SessionInsert = {
+  /** Only from a scheduling request's id (insertSession); otherwise the database makes one. */
+  id?: string;
   user_id: string;
   date: string;
   start_time: string | null;
@@ -282,12 +338,60 @@ type SessionInsert = {
   snapshot: NonNullable<Json>;
 };
 
-async function insertSession(db: Db, row: SessionInsert): Promise<ScheduledSessionRecord> {
+/**
+ * Inserts a session. With a `requestId` the session takes it as its id, so
+ * the same scheduling request sent again (a lost reply, a resubmitted form)
+ * finds the session it already made instead of making a second one (REC-07,
+ * HLD_REVIEW F06). Only a send with the same details counts as the same
+ * request; the id of another member's session is never adopted. A second,
+ * deliberate schedule comes from a new form, with a new id.
+ */
+async function insertSession(db: Db, requestId: string | undefined, row: SessionInsert): Promise<ScheduledSessionRecord> {
   const { data, error } = await db
     .from("scheduled_sessions")
-    .insert(row)
+    .insert(requestId ? { ...row, id: requestId } : row)
     .select(SESSION_COLUMNS)
     .single();
-  if (error) throw new Error("Could not save the session.");
-  return sessionFromRow(data);
+  if (!error) return sessionFromRow(data);
+  if (error.code !== "23505" || !requestId) throw new Error("Could not save the session.");
+
+  const { data: existing, error: readError } = await db
+    .from("scheduled_sessions")
+    .select(SESSION_COLUMNS)
+    .eq("id", requestId)
+    .eq("user_id", row.user_id)
+    .maybeSingle();
+  if (readError) throw new Error("Could not save the session.");
+  // Somebody else's id: not this member's request.
+  if (!existing) throw new DataError("invalid", "This form can't be used. Open Add session again.");
+  if (!sameRequest(existing, row)) {
+    throw new DataError("invalid", "This form already added a session. Find it in the planner, or open Add session again for another.");
+  }
+  return sessionFromRow(existing);
+}
+
+/** Whether a stored session is what this insert would have made (item ids aside: each send makes new ones). */
+function sameRequest(stored: Omit<SessionInsert, "id" | "user_id">, row: SessionInsert): boolean {
+  const time = (value: string | null) => (value ? value.slice(0, 5) : null);
+  const items = (snapshot: Json) => {
+    const doc = snapshot as { items?: Array<Record<string, unknown>> } | null;
+    return JSON.stringify(
+      (doc?.items ?? []).map((item) =>
+        Object.keys(item)
+          .filter((key) => key !== "id")
+          .sort()
+          .map((key) => [key, item[key]]),
+      ),
+    );
+  };
+  return (
+    stored.date === row.date &&
+    time(stored.start_time) === time(row.start_time) &&
+    stored.name === row.name &&
+    stored.category === row.category &&
+    stored.duration_minutes === row.duration_minutes &&
+    stored.notes === row.notes &&
+    stored.source_routine_id === row.source_routine_id &&
+    items(stored.snapshot) === items(row.snapshot)
+  );
 }

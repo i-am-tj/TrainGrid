@@ -9,6 +9,7 @@ import { copyGlobalRoutine, deletePersonalRoutine, savePersonalRoutine } from "@
 import type { WorkoutItemInput } from "@/lib/data/schemas";
 import { memberData } from "@/lib/data/server";
 import {
+  SessionChangedError,
   createAdhocSession,
   deleteSession,
   replaceSessionItems,
@@ -124,10 +125,17 @@ function itemsFromForm(form: FormData): WorkoutItemInput[] {
 // Scheduled sessions
 // ---------------------------------------------------------------------------
 
+/**
+ * Schedules a session. The form's `request` id (made when it was opened)
+ * becomes the session's id, so sending the same form again, after a lost
+ * reply or from the error page, opens the session it already made instead of
+ * adding a second (REC-07). A form opened before this sends none.
+ */
 export async function createScheduledSession(formData: FormData) {
   const { db, userId } = await memberData();
   const date = dateFromForm(formData);
   const common = {
+    requestId: text(formData, "request") || undefined,
     date,
     startTime: startTime(formData),
     durationMinutes: duration(formData),
@@ -152,17 +160,44 @@ export async function createScheduledSession(formData: FormData) {
   redirect(`/week/${session.weekId}?day=${session.day}`);
 }
 
+/**
+ * Runs an edit built on the version its form was opened on. If the session
+ * changed since (another tab or device), nothing is saved and the form opens
+ * again on the session as it is now, saying so (REC-07).
+ */
+async function onCurrentVersion<T>(edit: () => Promise<T>, formPath: (id: string) => string): Promise<T> {
+  try {
+    return await edit();
+  } catch (error) {
+    if (error instanceof SessionChangedError) {
+      revalidateAll();
+      redirect(`${formPath(error.sessionId)}?changed=1`);
+    }
+    throw error;
+  }
+}
+
 export async function updateScheduledSession(formData: FormData) {
   const { db, userId } = await memberData();
   const id = text(formData, "id");
-  const session = await updateSessionDetails(db, userId, id, {
-    name: text(formData, "name"),
-    category: category(formData),
-    date: dateFromForm(formData),
-    startTime: startTime(formData),
-    durationMinutes: duration(formData),
-    notes: text(formData, "notes"),
-  });
+  const session = await onCurrentVersion(
+    () =>
+      updateSessionDetails(
+        db,
+        userId,
+        id,
+        {
+          name: text(formData, "name"),
+          category: category(formData),
+          date: dateFromForm(formData),
+          startTime: startTime(formData),
+          durationMinutes: duration(formData),
+          notes: text(formData, "notes"),
+        },
+        text(formData, "version"),
+      ),
+    (sessionId) => `/session/${sessionId}/edit`,
+  );
   revalidateAll();
   redirect(`/session/${session.id}`);
 }
@@ -170,7 +205,10 @@ export async function updateScheduledSession(formData: FormData) {
 /** Edits the workout of this one occurrence. Its routine is not touched. */
 export async function customizeScheduledSession(formData: FormData) {
   const { db, userId } = await memberData();
-  const session = await replaceSessionItems(db, userId, text(formData, "id"), itemsFromForm(formData));
+  const session = await onCurrentVersion(
+    () => replaceSessionItems(db, userId, text(formData, "id"), itemsFromForm(formData), text(formData, "version")),
+    (sessionId) => `/session/${sessionId}/customize`,
+  );
   revalidateAll();
   redirect(`/session/${session.id}`);
 }

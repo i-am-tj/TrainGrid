@@ -34,6 +34,8 @@ type SessionRow = Pick<
   | "source_routine_id"
   | "snapshot"
 > & {
+  /** The row's version; read by the session queries, absent in older selects. */
+  updated_at?: string;
   /** Read by the planner and session queries; absent in older selects (then "planned"). */
   origin?: string;
   /** Embedded when the query asks for it (one log per session). */
@@ -132,6 +134,7 @@ export function sessionFromRow(row: SessionRow): ScheduledSessionRecord {
     origin: row.origin === "quick" ? "quick" : "planned",
     ...(row.workout_logs !== undefined ? { workoutStatus: workoutStatus(row.workout_logs) } : {}),
     items: snapshotOf(row.snapshot),
+    ...(row.updated_at !== undefined ? { updatedAt: row.updated_at } : {}),
   };
 }
 

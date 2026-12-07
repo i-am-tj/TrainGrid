@@ -101,8 +101,17 @@ const sessionFields = {
 };
 
 /** Put a routine on the calendar; its items are copied into a snapshot. */
+/**
+ * The scheduling request's own id, made when the form is opened and sent with
+ * it: it becomes the new session's id, so the same request sent again gives
+ * the same occurrence (REC-07). Optional: a form opened before it existed
+ * sends none, and each send then makes a new occurrence, as before.
+ */
+const requestId = idSchema.optional();
+
 export const scheduleRoutineInputSchema = z.object({
   routineId: idSchema,
+  requestId,
   /** Defaults to the routine's name. */
   name: name.optional(),
   ...sessionFields,
@@ -113,6 +122,7 @@ export type ScheduleRoutineInput = z.input<typeof scheduleRoutineInputSchema>;
 /** A one-off session that does not come from a routine. */
 export const adhocSessionInputSchema = z.object({
   name,
+  requestId,
   category: categorySchema,
   ...sessionFields,
   items: z.array(workoutItemInputSchema).max(MAX_ITEMS).default([]),
