@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SectionLoader } from "@/components/LogoLoader";
@@ -14,19 +15,23 @@ import { getAdminViewer } from "@/lib/admin/guard";
 import {
   canEmailInvitation,
   emailStatusLabel,
+  invitationSearch,
   invitationStatus,
   latestEmailDelivery,
   revokeKind,
 } from "@/lib/admin/invitation-model";
+import { INVITATION_PAGE } from "@/lib/admin/invitation-model";
 import {
   invitationEmailReady,
   listInvitations,
   protectedUserIds,
 } from "@/lib/admin/invitations";
 import { originFromHeaders } from "@/lib/auth/redirect";
+import { decodeCursor, type Cursor } from "@/lib/data/cursor";
 import { contactEmail, trustedLoginUrl } from "@/lib/site";
 import { isSecretKeyConfigured } from "@/lib/supabase/admin";
 import { getRequestTimeZone } from "@/lib/today";
+import { btnSecondary, fieldClass } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +47,7 @@ function formatDate(iso: string): string {
   }).format(new Date(iso));
 }
 
-export default async function InvitationsPage() {
+export default async function InvitationsPage({ searchParams }: PageProps<"/admin/invitations">) {
   // Anyone who is not an admin gets the same 404 as a page that does not exist.
   const admin = await getAdminViewer();
   if (!admin) notFound();
@@ -63,6 +68,10 @@ export default async function InvitationsPage() {
   const signInUrl = trustedLoginUrl() ?? `${originFromHeaders(await headers())}/login`;
   const emailReady = invitationEmailReady();
   const timeZone = await getRequestTimeZone();
+  const params = await searchParams;
+  // Every invitation stays reachable however many there are: search, or page back (REC-06).
+  const query = invitationSearch(params.q);
+  const before = decodeCursor(Array.isArray(params.before) ? params.before[0] : params.before);
 
   return (
     <div className="mx-auto max-w-4xl px-3 py-8 sm:px-4 sm:py-10">
@@ -117,10 +126,37 @@ export default async function InvitationsPage() {
       <InvitationEmailPreview loginUrl={signInUrl} />
 
       <section className="mt-8">
-        <h2 className="text-lg font-semibold tracking-tight">
+        <h2 id="all-invitations" className="scroll-mt-20 text-lg font-semibold tracking-tight">
           All invitations
         </h2>
+        <p className="mt-1 text-sm text-stone-600">Newest first, {INVITATION_PAGE} to a page.</p>
+        <form method="get" role="search" className="mt-3 flex flex-wrap items-end gap-2">
+          <div className="min-w-0 flex-1 sm:max-w-sm">
+            <label htmlFor="invitation-search" className="text-sm font-medium">
+              Find an invitation
+            </label>
+            <input
+              id="invitation-search"
+              name="q"
+              type="search"
+              defaultValue={query ?? ""}
+              placeholder="Part of an email address"
+              maxLength={254}
+              autoComplete="off"
+              className={`${fieldClass} mt-1`}
+            />
+          </div>
+          <button type="submit" className={btnSecondary}>
+            Find
+          </button>
+          {query ? (
+            <Link href="/admin/invitations#all-invitations" className="inline-flex min-h-10 items-center text-sm text-accent underline underline-offset-4">
+              Clear
+            </Link>
+          ) : null}
+        </form>
         <Suspense
+          key={`${query ?? ""}|${before ? `${before.createdAt}~${before.id}` : ""}`}
           fallback={
             <SectionLoader label="Loading invitations…" minHeight="min-h-32" />
           }
@@ -129,6 +165,8 @@ export default async function InvitationsPage() {
             protectedIds={protectedIds}
             emailReady={emailReady}
             timeZone={timeZone}
+            query={query}
+            before={before}
           />
         </Suspense>
       </section>
@@ -161,12 +199,23 @@ async function InvitationList({
   protectedIds,
   emailReady,
   timeZone,
+  query,
+  before,
 }: {
   protectedIds: Set<string>;
   emailReady: boolean;
   timeZone: string;
+  query: string | null;
+  before: Cursor | null;
 }) {
-  const invitations = await listInvitations();
+  const { invitations, older } = await listInvitations({ query, before });
+  const pageHref = (cursor: string | null) => {
+    const search = new URLSearchParams();
+    if (query) search.set("q", query);
+    if (cursor) search.set("before", cursor);
+    const value = search.toString();
+    return `/admin/invitations${value ? `?${value}` : ""}#all-invitations`;
+  };
   const formatTime = (iso: string) =>
     new Intl.DateTimeFormat("en-GB", {
       dateStyle: "medium",
@@ -174,7 +223,9 @@ async function InvitationList({
       timeZone,
     }).format(new Date(iso));
   return (
+    <>
     <InvitationListView
+      emptyMessage={query ? `No invitation matches “${query}”.` : before ? "No older invitations." : null}
       invitations={invitations.map((invitation) => {
         const kind = revokeKind(invitation, protectedIds);
         const delivery = latestEmailDelivery(invitation.deliveries);
@@ -214,5 +265,20 @@ async function InvitationList({
         };
       })}
     />
+    {older || before ? (
+      <nav aria-label="Invitation pages" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+        {before ? (
+          <Link href={pageHref(null)} className="text-accent underline underline-offset-4">
+            Newest invitations
+          </Link>
+        ) : <span />}
+        {older ? (
+          <Link href={pageHref(older)} className="text-accent underline underline-offset-4">
+            Older invitations
+          </Link>
+        ) : null}
+      </nav>
+    ) : null}
+    </>
   );
 }

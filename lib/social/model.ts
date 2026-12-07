@@ -204,27 +204,8 @@ export type Connection = SocialIdentity & { since: string | null };
 // Cursors: opaque to the URL, validated on the way back in
 // ---------------------------------------------------------------------------
 
-export type Cursor = { createdAt: string; id: string };
-
-export function encodeCursor(cursor: Cursor): string {
-  return Buffer.from(`${cursor.createdAt}|${cursor.id}`, "utf8").toString("base64url");
-}
-
-/** A cursor from the URL, or null when it is missing or not one of ours. */
-export function decodeCursor(raw: unknown): Cursor | null {
-  if (typeof raw !== "string" || raw.length === 0 || raw.length > 200) return null;
-  let decoded: string;
-  try {
-    decoded = Buffer.from(raw, "base64url").toString("utf8");
-  } catch {
-    return null;
-  }
-  const [createdAt, id, ...rest] = decoded.split("|");
-  if (rest.length > 0 || !createdAt || !id) return null;
-  if (!z.uuid().safeParse(id).success) return null;
-  if (!z.iso.datetime({ offset: true }).safeParse(createdAt).success) return null;
-  return { createdAt, id };
-}
+// Shared with the other keyset-paged lists (lib/data/cursor.ts).
+export { decodeCursor, encodeCursor, type Cursor } from "@/lib/data/cursor";
 
 /** "Lift · 47 min · 12 sets · 4,250 kg": the workout facts a post shares, after the session's. */
 export function workoutParts(workout: WorkoutShare): string[] {

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  containsPattern,
+  invitationSearch,
   canEmailInvitation,
   emailFeedback,
   emailStatusLabel,
@@ -140,5 +142,19 @@ describe("invitation email delivery state", () => {
     expect(emailFeedback({ kind: "refused", reason: "revoked" }).tone).toBe("error");
     expect(emailFeedback({ kind: "not_configured" }).message).toContain("isn’t set up");
     expect(emailFeedback({ kind: "error" }).tone).toBe("error");
+  });
+});
+
+describe("the admin list search (REC-06)", () => {
+  it("normalises what was typed, or means no search", () => {
+    expect(invitationSearch("  Old.Member@Example.TEST ")).toBe("old.member@example.test");
+    expect(invitationSearch(["ada@", "x"])).toBe("ada@");
+    for (const raw of [undefined, "", "   ", 5, null]) expect(invitationSearch(raw)).toBeNull();
+    expect(invitationSearch("a".repeat(400))).toHaveLength(254);
+  });
+
+  it("matches anywhere, with wildcards in the address taken literally", () => {
+    expect(containsPattern("ada@example.test")).toBe("%ada@example.test%");
+    expect(containsPattern("a_b%c\\d")).toBe("%a\\_b\\%c\\\\d%");
   });
 });

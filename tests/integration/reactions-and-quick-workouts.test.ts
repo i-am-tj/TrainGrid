@@ -276,12 +276,12 @@ describe.skipIf(!integrationReady)("quick workouts, workout posts, likes and com
 
     it("only members who can see the post can comment or read comments", async () => {
       await rejects(addComment(cyd.db, privatePost, "Hello?"), "not_found");
-      expect(await listComments(cyd.db, privatePost)).toEqual([]);
+      expect((await listComments(cyd.db, privatePost)).comments).toEqual([]);
 
       await followMember(cyd.db, cyd.id, bea.id);
       await acceptFollowRequest(bea.db, bea.id, cyd.id);
       await addComment(cyd.db, privatePost, "  Strong!\n\n\n\nKeep going  ");
-      const comments = await listComments(bea.db, privatePost);
+      const { comments } = await listComments(bea.db, privatePost);
       expect(comments.map((c) => [c.body, c.author.userId])).toEqual([["Strong!\n\nKeep going", cyd.id]]);
       expect((await getPost(bea.db, privatePost))?.commentCount).toBe(1);
       expect(JSON.stringify(comments)).not.toContain("@example.test");
@@ -299,7 +299,7 @@ describe.skipIf(!integrationReady)("quick workouts, workout posts, likes and com
       await rejects(deleteComment(ada.db, mine), "not_found");
       await deleteComment(cyd.db, mine);
       await deleteComment(bea.db, onHerPost);
-      expect((await listComments(bea.db, privatePost)).map((c) => c.body)).toEqual(["Strong!\n\nKeep going"]);
+      expect((await listComments(bea.db, privatePost)).comments.map((c) => c.body)).toEqual(["Strong!\n\nKeep going"]);
     });
 
     it("disappear for a removed follower, who keeps control of their own", async () => {

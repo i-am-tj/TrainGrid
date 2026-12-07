@@ -27,9 +27,14 @@ const STATUS_STYLE: Record<InvitationStatus, string> = {
 };
 export function InvitationListView({
   invitations,
+  emptyMessage = null,
 }: {
   invitations: InvitationListItem[];
+  /** For an empty search or page; null means there are no invitations at all. */
+  emptyMessage?: string | null;
 }) {
+  if (!invitations.length && emptyMessage)
+    return <p className="mt-4 rounded-2xl border border-line bg-card p-5 text-sm text-stone-600">{emptyMessage}</p>;
   if (!invitations.length)
     return (
       <div className="mt-4">

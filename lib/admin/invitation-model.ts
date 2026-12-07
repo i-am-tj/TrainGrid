@@ -191,3 +191,23 @@ export function emailStatusLabel(
       return { label: "Email not sent", tone: "neutral" };
   }
 }
+
+/** How many invitations one page of the admin list shows; older ones are a link away (REC-06). */
+export const INVITATION_PAGE = 100;
+
+/**
+ * The admin list's search: part of an email address, as typed. Lowercased
+ * (addresses are stored lowercase), at most an address long. Null for no
+ * search.
+ */
+export function invitationSearch(raw: unknown): string | null {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof value !== "string") return null;
+  const query = value.trim().toLowerCase().slice(0, 254);
+  return query === "" ? null : query;
+}
+
+/** An `ilike` pattern matching `query` anywhere, with its own `%`, `_` and `\` taken literally. */
+export function containsPattern(query: string): string {
+  return `%${query.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
+}

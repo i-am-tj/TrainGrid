@@ -26,6 +26,7 @@ import {
 } from "@/lib/social/model";
 import { SocialUnavailableError, socialFailure } from "@/lib/social/availability";
 import { DataError, type Db } from "./model";
+import { beforeFilter, cursorFor } from "./cursor";
 import { readAllPages } from "./paging";
 import { idSchema } from "./schemas";
 import { validate } from "./validate";
@@ -509,19 +510,35 @@ export async function unlikePost(db: Db, userId: string, rawPostId: unknown): Pr
   if (error) throw socialFailure(error, "Could not update your like.");
 }
 
-const COMMENT_LIMIT = 200;
+/** How many comments one page of a post shows; older ones are a link away (REC-06). */
+export const COMMENT_PAGE = 50;
 
-/** A post's comments, oldest first (a conversation reads top to bottom). */
-export async function listComments(db: Db, rawPostId: unknown): Promise<CommentView[]> {
+export type CommentPage = {
+  /** Newest first: the latest comment is at the top, under the box to add one. */
+  comments: CommentView[];
+  /** The cursor for the page of older comments, or null when these reach the first. */
+  older: string | null;
+};
+
+/**
+ * One page of a post's comments, newest first: the latest COMMENT_PAGE, or
+ * those just older than `before` (a cursor from the page above). The newest
+ * comment is always on the first page, however many there are (HLD_REVIEW
+ * F07), and the paging order (created_at, id) is stable, so none repeats or
+ * is skipped.
+ */
+export async function listComments(db: Db, rawPostId: unknown, rawBefore?: unknown): Promise<CommentPage> {
   const postId = idSchema.safeParse(rawPostId);
-  if (!postId.success) return [];
-  const { data, error } = await db
+  if (!postId.success) return { comments: [], older: null };
+  const before = decodeCursor(rawBefore);
+  let query = db
     .from("post_comments")
     .select("id, post_id, body, created_at, author:social_profiles!post_comments_author_id_fkey!inner(user_id, username, display_name, avatar_url)")
     .eq("post_id", postId.data)
-    .order("created_at")
-    .order("id")
-    .limit(COMMENT_LIMIT);
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false });
+  if (before) query = query.or(beforeFilter(before));
+  const { data, error } = await query.limit(COMMENT_PAGE + 1);
   if (error) throw socialFailure(error, "Could not load comments.");
   type Row = {
     id: string;
@@ -530,18 +547,24 @@ export async function listComments(db: Db, rawPostId: unknown): Promise<CommentV
     created_at: string;
     author: { user_id: string; username: string; display_name: string; avatar_url: string | null };
   };
-  return (data as unknown as Row[]).map((row) => ({
-    id: row.id,
-    postId: row.post_id,
-    body: row.body,
-    createdAt: row.created_at,
-    author: {
-      userId: row.author.user_id,
-      username: row.author.username,
-      displayName: row.author.display_name,
-      avatarUrl: row.author.avatar_url,
-    },
-  }));
+  const rows = data as unknown as Row[];
+  const shown = rows.slice(0, COMMENT_PAGE);
+  const oldest = shown[shown.length - 1];
+  return {
+    comments: shown.map((row) => ({
+      id: row.id,
+      postId: row.post_id,
+      body: row.body,
+      createdAt: row.created_at,
+      author: {
+        userId: row.author.user_id,
+        username: row.author.username,
+        displayName: row.author.display_name,
+        avatarUrl: row.author.avatar_url,
+      },
+    })),
+    older: rows.length > COMMENT_PAGE && oldest ? cursorFor(oldest) : null,
+  };
 }
 
 /** Comments on a post the member can see. */

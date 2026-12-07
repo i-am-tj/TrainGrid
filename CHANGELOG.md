@@ -45,6 +45,10 @@ in the app at `/whats-new`.
   phone” and try again every 15 seconds for ever. It now says **Not saved** and what to do, such
   as removing some sets, keeps your sets on the phone, and saves again as soon as you change
   something. No signal still means “Saved on this phone”, and it keeps trying.
+- **Every comment within reach**: a post with more than 200 comments used to show only the first
+  200, so a new comment could be saved and not appear. Comments now start with the newest, right
+  under the box to add one, and end with the oldest: a post shows the latest 50, **Show older
+  comments** goes back to the first, and the heading counts all of them.
 - **“Can’t reach TrainGrid” instead of “invite-only”**: if TrainGrid can’t check your account for
   a moment, it now says so and offers **Try again**, instead of sending you to sign in as if you
   had lost access. A workout you’re logging stays open and keeps your sets on the phone until it
@@ -239,6 +243,10 @@ in the app at `/whats-new`.
 
 ### For maintainers
 
+- **Every invitation within reach**: **Invitations → All invitations** shows 100 to a page with
+  **Older invitations**, and **Find an invitation** searches by part of an address, so a member
+  invited before the 500 most recent invitations can still be found and revoked. Paging uses the
+  feed's `(created_at, id)` cursor (`lib/data/cursor.ts`).
 - **Handled failures are logged**: membership checks and workout start, save, finish and discard
   log `"event":"operation_outcome"` lines with the operation and a class (`denied`,
   `dependency_failure`, `invalid`, `conflict`), never member data (docs/SECURITY.md). A database
