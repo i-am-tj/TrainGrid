@@ -249,6 +249,11 @@ in the app at `/whats-new`.
 
 ### For maintainers
 
+- **Signing out tidies this browser**: workouts in progress are kept on your browser so a lost
+  signal never loses a set. Signing out now removes the copies TrainGrid already has, and if some
+  sets haven’t reached TrainGrid yet, asks whether to keep them on this browser (they save the
+  next time you open that workout here) or discard them. On a shared browser, nobody is asked
+  about anyone else’s. The privacy notice now says what is kept on your browser.
 - **Invitation emails: no guessing, no doubles**: if the email provider doesn’t answer, the list
   now says **Email may have been sent** instead of “Email failed”, and **Resend email** checks
   with the provider first (same request), so the person never gets the same invitation twice. A

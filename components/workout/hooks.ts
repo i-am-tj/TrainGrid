@@ -171,11 +171,14 @@ export type SaveRejection = Exclude<WorkoutRejection, "unreadable">;
  */
 export function useAutosave({
   sessionId,
+  owner,
   enabled,
   progress,
   version,
 }: {
   sessionId: string;
+  /** The signed-in member's id, written into each draft (REC-09). */
+  owner: string;
   enabled: boolean;
   progress: Progress;
   /** The log's updated_at when the screen loaded; null before the workout starts. */
@@ -204,6 +207,8 @@ export function useAutosave({
   // which takes over the draft (restore).
   const screen = useRef<string | null>(null);
   const ownKey = useCallback(() => draftKey(sessionId, (screen.current ??= crypto.randomUUID())), [sessionId]);
+  /** Writes this screen's draft, always naming its member. */
+  const writeOwn = useCallback((value: WorkoutDraft) => writeDraft(ownKey(), { ...value, owner }), [ownKey, owner]);
 
   // While this screen is open, its draft is its own: no other screen takes it over.
   useEffect(() => {
@@ -225,7 +230,7 @@ export function useAutosave({
   const keep = useCallback(
     (values: Progress, pending: boolean) => {
       const existing = readDraft(ownKey());
-      writeDraft(ownKey(), {
+      writeOwn({
         ...existing,
         ...values,
         savedAt: Date.now(),
@@ -234,7 +239,7 @@ export function useAutosave({
         write: unconfirmed.current,
       });
     },
-    [ownKey],
+    [ownKey, writeOwn],
   );
 
   /**
@@ -245,9 +250,9 @@ export function useAutosave({
   const remember = useCallback(
     (patch: Partial<WorkoutDraft>) => {
       const existing = readDraft(ownKey());
-      if (existing) writeDraft(ownKey(), { ...existing, ...patch });
+      if (existing) writeOwn({ ...existing, ...patch });
     },
-    [ownKey],
+    [ownKey, writeOwn],
   );
 
   /** What is unconfirmed, always together with the values it was made from. */
@@ -444,14 +449,14 @@ export function useAutosave({
       const plan = restorePlan(draft, server);
       if (key !== ownKey()) {
         // Taken over: kept under this screen's key before the other goes.
-        writeDraft(ownKey(), draft);
+        writeOwn(draft);
         removeDraft(key);
       }
       if (plan === "ignore") {
         // The page's values at the page's version; the rest timer is still wanted while the workout runs.
         const { unit, entries, notes, updatedAt } = server;
         if (server.status === "completed") removeDraft(ownKey());
-        else writeDraft(ownKey(), { ...draft, unit, entries, notes, savedAt: Date.now(), base: updatedAt, pending: false, write: null });
+        else writeOwn({ ...draft, unit, entries, notes, savedAt: Date.now(), base: updatedAt, pending: false, write: null });
         return { draft, shown: null, saved: true };
       }
       // A draft from before versions builds on none: nothing is sent, and it asks
@@ -470,7 +475,7 @@ export function useAutosave({
       else if (plan === "resend") markDirty();
       return { draft, shown, saved: plan === "ahead" };
     },
-    [keep, markDirty, ownKey, raise, sessionId],
+    [keep, markDirty, ownKey, raise, sessionId, writeOwn],
   );
 
   /**

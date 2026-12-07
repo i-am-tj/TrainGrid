@@ -251,6 +251,14 @@ A save that does not go through is one of two kinds (`saveFailure` in `lib/worko
 
 Conflicts keep their choice, and a log whose sets can't be read stops saving for good (REC-04).
 
+Drafts outlive a session on purpose (they are the only copy of sets logged without signal), so
+signing out sorts them (REC-09, `lib/workouts/draft-retention.ts`): drafts TrainGrid already has
+are removed; if the member signing out has unsynced ones, they choose to keep them on this browser
+(sent the next time that workout is opened here) or discard them. Each draft names its member
+(`owner`), so on a shared browser one member is never offered another's work; an unsynced draft
+with no owner (kept before this) is left alone. Blocked storage reads as empty and never stops a
+sign-out. The privacy notice says what is kept.
+
 Each open workout screen keeps its own draft in `localStorage`
 (`traingrid:workout:<session>:<screen>`), so one tab never replaces another's unsaved changes. A
 screen that opens takes over the latest unsaved draft (from a reload, a closed tab, or the single

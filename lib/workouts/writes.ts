@@ -48,6 +48,12 @@ export type WorkoutDraft = Progress & {
   pending?: boolean;
   /** The last unconfirmed write, if any. Absent in drafts kept before writes had ids. */
   write?: WorkoutWrite | null;
+  /**
+   * The member it belongs to, so signing out on a shared browser only ever
+   * offers a member their own unsynced work (lib/workouts/draft-retention.ts).
+   * Absent in drafts kept before REC-09.
+   */
+  owner?: string;
   /** When the current rest ends (ms since epoch), so a reload keeps the timer. */
   restEndsAt?: number | null;
   restTotal?: number | null;
