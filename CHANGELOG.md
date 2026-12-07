@@ -59,6 +59,14 @@ in the app at `/whats-new`.
   a moment, it now says so and offers **Try again**, instead of sending you to sign in as if you
   had lost access. A workout you’re logging stays open and keeps your sets on the phone until it
   can save. Nothing private is shown meanwhile.
+- **Signing out tidies this browser**: workouts in progress are kept on your browser so a lost
+  signal never loses a set. Signing out now removes the copies TrainGrid already has, and if some
+  sets haven’t reached TrainGrid yet, asks whether to keep them on this browser (they save the
+  next time you open that workout here) or discard them. On a shared browser, nobody is asked
+  about anyone else’s. The privacy notice now says what is kept on your browser.
+- **The planner opens faster**: the Planner link now goes straight to this week instead of
+  building the page twice, and the planner reads only what it shows. Measured on a full week, it
+  makes 3 requests instead of 5 and opens in about half the time.
 
 ### A complete data download
 
@@ -182,6 +190,16 @@ in the app at `/whats-new`.
 - If invite requests can’t be loaded, the Invitations page says so, with **Try again**, instead
   of showing “No requests waiting”; the header badge shows no count rather than zero.
 - The Invitations page warns while `TRAINGRID_CONTACT_EMAIL` is not set.
+- **Invitation emails: no guessing, no doubles**: if the email provider doesn’t answer, the list
+  now says **Email may have been sent** instead of “Email failed”, and **Resend email** checks
+  with the provider first (same request), so the person never gets the same invitation twice. A
+  send the provider refused still says **Email failed**; one accepted then resent is a deliberate
+  second email. If the send history can’t be read, the list says **Email history unavailable**
+  instead of “Email not sent”, and offers no send until it can.
+- **Every invitation within reach**: **Invitations → All invitations** shows 100 to a page with
+  **Older invitations**, and **Find an invitation** searches by part of an address, so a member
+  invited before the 500 most recent invitations can still be found and revoked. Paging uses the
+  feed's `(created_at, id)` cursor (`lib/data/cursor.ts`).
 
 ### Profile
 
@@ -249,21 +267,10 @@ in the app at `/whats-new`.
 
 ### For maintainers
 
-- **Signing out tidies this browser**: workouts in progress are kept on your browser so a lost
-  signal never loses a set. Signing out now removes the copies TrainGrid already has, and if some
-  sets haven’t reached TrainGrid yet, asks whether to keep them on this browser (they save the
-  next time you open that workout here) or discard them. On a shared browser, nobody is asked
-  about anyone else’s. The privacy notice now says what is kept on your browser.
-- **Invitation emails: no guessing, no doubles**: if the email provider doesn’t answer, the list
-  now says **Email may have been sent** instead of “Email failed”, and **Resend email** checks
-  with the provider first (same request), so the person never gets the same invitation twice. A
-  send the provider refused still says **Email failed**; one accepted then resent is a deliberate
-  second email. If the send history can’t be read, the list says **Email history unavailable**
-  instead of “Email not sent”, and offers no send until it can.
-- **Every invitation within reach**: **Invitations → All invitations** shows 100 to a page with
-  **Older invitations**, and **Find an invitation** searches by part of an address, so a member
-  invited before the 500 most recent invitations can still be found and revoked. Paging uses the
-  feed's `(created_at, id)` cursor (`lib/data/cursor.ts`).
+- **Journey measurements**: `npm run measure:journeys` measures the planner, Home, feed, player
+  and a save on a production build (requests to Supabase, bytes, latency, output), and
+  `scripts/compare-journeys.ts` compares two builds. Method and results:
+  docs/architecture/JOURNEY_MEASUREMENTS.md.
 - **Handled failures are logged**: membership checks and workout start, save, finish and discard
   log `"event":"operation_outcome"` lines with the operation and a class (`denied`,
   `dependency_failure`, `invalid`, `conflict`), never member data (docs/SECURITY.md). A database

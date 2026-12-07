@@ -7,10 +7,10 @@ import { WeekGrid } from "@/components/planner/WeekGrid";
 import { WeekNav } from "@/components/planner/WeekNav";
 import { isRealWeekId } from "@/lib/calendar-date";
 import type { Db } from "@/lib/data/model";
-import { toPlannerSession } from "@/lib/data/planner";
 import { memberData } from "@/lib/data/server";
 import { getRequestToday } from "@/lib/today";
-import { listSessionsForWeek } from "@/lib/data/sessions";
+import { currentWeekPath } from "@/lib/time-zone";
+import { listPlannerWeek } from "@/lib/data/sessions";
 import type { IsoDay } from "@/lib/domain";
 import { pageMetadata } from "@/lib/page-metadata";
 
@@ -29,7 +29,8 @@ export default async function WeekPage({
   const today = await getRequestToday();
 
   if (rawWeekId === "current") {
-    redirect(`/week/${today.weekId}?day=${query.day ?? today.day}`);
+    // Usually done by the proxy before anything renders (lib/supabase/proxy.ts).
+    redirect(currentWeekPath(today, query.day));
   }
   if (!isRealWeekId(rawWeekId)) notFound();
 
@@ -81,8 +82,7 @@ async function WeekContent({
   day: IsoDay;
   todayDay: IsoDay | null;
 }) {
-  const records = await listSessionsForWeek(db, userId, weekId);
-  const weekSessions = records.map(toPlannerSession);
+  const weekSessions = await listPlannerWeek(db, userId, weekId);
 
   return (
     <div className="planner-content">

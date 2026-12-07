@@ -65,3 +65,22 @@ export function todayIn(timeZone: string, now: Date = new Date()): MemberToday {
   const { weekId, day } = weekDayOfDate(date);
   return { date, weekId, day, timeZone };
 }
+
+/** The cookie's time zone as sent (URI-encoded), or undefined when it can't be decoded. */
+export function decodeTimeZoneCookie(raw: string | undefined): string | undefined {
+  try {
+    return raw ? decodeURIComponent(raw) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Where `/week/current` goes: the member's current week, on `day` if one was
+ * asked for, else today. Shared by the proxy, which redirects there before
+ * anything renders (REC-10), and by the week page, which still redirects for
+ * any request the proxy did not.
+ */
+export function currentWeekPath(today: MemberToday, day: string | null | undefined): string {
+  return `/week/${today.weekId}?day=${day ?? today.day}`;
+}

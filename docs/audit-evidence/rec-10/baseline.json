@@ -1,0 +1,1486 @@
+{
+  "label": "baseline",
+  "runs": 9,
+  "at": "2026-12-07T20:13:17.057Z",
+  "journeys": [
+    {
+      "name": "week",
+      "runs": [
+        {
+          "ttfbMs": 36.065,
+          "totalMs": 49.947,
+          "navigationMs": 142.90000009536743,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 31460
+            }
+          ]
+        },
+        {
+          "ttfbMs": 28.504,
+          "totalMs": 70.21,
+          "navigationMs": 160.19999980926514,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 31460
+            }
+          ]
+        },
+        {
+          "ttfbMs": 28.956,
+          "totalMs": 57.868,
+          "navigationMs": 165.30000019073486,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 31460
+            }
+          ]
+        },
+        {
+          "ttfbMs": 27.363,
+          "totalMs": 56.108,
+          "navigationMs": 143.5,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 31460
+            }
+          ]
+        },
+        {
+          "ttfbMs": 23.368,
+          "totalMs": 45.915,
+          "navigationMs": 148.59999990463257,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 31460
+            }
+          ]
+        },
+        {
+          "ttfbMs": 26.858,
+          "totalMs": 55.502,
+          "navigationMs": 150.69999980926514,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 31460
+            }
+          ]
+        },
+        {
+          "ttfbMs": 32.755,
+          "totalMs": 59.617,
+          "navigationMs": 152.19999980926514,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 31460
+            }
+          ]
+        },
+        {
+          "ttfbMs": 48.668,
+          "totalMs": 150.58,
+          "navigationMs": 247,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 31460
+            }
+          ]
+        },
+        {
+          "ttfbMs": 32.478,
+          "totalMs": 78.904,
+          "navigationMs": 208,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 31460
+            }
+          ]
+        }
+      ],
+      "output": "- main:\n  - link \"Previous week\":\n    - /url: /week/2026-W49\n    - text: ←\n  - heading \"Week of 7 Dec 2026\" [level=1]\n  - link \"Next week\":\n    - /url: /week/2026-W51\n    - text: →\n  - link \"Today\":\n    - /url: /week/2026-W50?day=1\n  - link \"Add session\":\n    - /url: /week/2026-W50/add\n  - region \"Weekly calendar time grid\":\n    - paragraph: Tab moves between scheduled sessions. Arrow keys choose a day and time slot, Enter adds a session there, and Escape returns to the calendar.\n    - text: MON 7 TUE 8 WED 9 THU 10 FRI 11 SAT 12 SUN 13 —\n    - link \"Add untimed session 7 Dec 2026\":\n      - /url: /week/2026-W50/add?day=1&untimed=1\n      - text: + untimed\n    - link \"Add untimed session 8 Dec 2026\":\n      - /url: /week/2026-W50/add?day=2&untimed=1\n      - text: + untimed\n    - link \"Add untimed session 9 Dec 2026\":\n      - /url: /week/2026-W50/add?day=3&untimed=1\n      - text: + untimed\n    - link \"Add untimed session 10 Dec 2026\":\n      - /url: /week/2026-W50/add?day=4&untimed=1\n      - text: + untimed\n    - link \"Add untimed session 11 Dec 2026\":\n      - /url: /week/2026-W50/add?day=5&untimed=1\n      - text: + untimed\n    - link \"Add untimed session 12 Dec 2026\":\n      - /url: /week/2026-W50/add?day=6&untimed=1\n      - text: + untimed\n    - link \"Add untimed session 13 Dec 2026\":\n      - /url: /week/2026-W50/add?day=7&untimed=1\n      - text: + untimed\n    - text: 00:00\n    - link \"Upper body, 05:45\":\n      - /url: /session/113acd87-1b39-4603-a5e9-ba793995606f\n      - text: Upper body 60m Lift\n    - link \"Add session 7 Dec 2026 00:00\":\n      - /url: /week/2026-W50/add?day=1&time=00:00\n      - text: +\n    - link \"Add session 8 Dec 2026 00:00\":\n      - /url: /week/2026-W50/add?day=2&time=00:00\n      - text: +\n    - link \"Add session 9 Dec 2026 00:00\":\n      - /url: /week/2026-W50/add?day=3&time=00:00\n      - text: +\n    - link \"Add session 10 Dec 2026 00:00\":\n      - /url: /week/2026-W50/add?day=4&time=00:00\n      - text: +\n    - link \"Add session 11 Dec 2026 00:00\":\n      - /url: /week/2026-W50/add?day=5&time=00:00\n      - text: +\n    - link \"Add session 12 Dec 2026 00:00\":\n      - /url: /week/2026-W50/add?day=6&time=00:00\n      - text: +\n    - link \"Add session 13 Dec 2026 00:00\":\n      - /url: /week/2026-W50/add?day=7&time=00:00\n      - text: +\n    - text: 01:00\n    - link \"Add session 7 Dec 2026 01:00\":\n      - /url: /week/2026-W50/add?day=1&time=01:00\n      - text: +\n    - link \"Add session 8 Dec 2026 01:00\":\n      - /url: /week/2026-W50/add?day=2&time=01:00\n      - text: +\n    - link \"Add session 9 Dec 2026 01:00\":\n      - /url: /week/2026-W50/add?day=3&time=01:00\n      - text: +\n    - link \"Add session 10 Dec 2026 01:00\":\n      - /url: /week/2026-W50/add?day=4&time=01:00\n      - text: +\n    - link \"Add session 11 Dec 2026 01:00\":\n      - /url: /week/2026-W50/add?day=5&time=01:00\n      - text: +\n    - link \"Add session 12 Dec 2026 01:00\":\n      - /url: /week/2026-W50/add?day=6&time=01:00\n      - text: +\n    - link \"Add session 13 Dec 2026 01:00\":\n      - /url: /week/2026-W50/add?day=7&time=01:00\n      - text: +\n    - text: 02:00\n    - link \"Add session 7 Dec 2026 02:00\":\n      - /url: /week/2026-W50/add?day=1&time=02:00\n      - text: +\n    - link \"Add session 8 Dec 2026 02:00\":\n      - /url: /week/2026-W50/add?day=2&time=02:00\n      - text: +\n    - link \"Add session 9 Dec 2026 02:00\":\n      - /url: /week/2026-W50/add?day=3&time=02:00\n      - text: +\n    - link \"Add session 10 Dec 2026 02:00\":\n      - /url: /week/2026-W50/add?day=4&time=02:00\n      - text: +\n    - link \"Add session 11 Dec 2026 02:00\":\n      - /url: /week/2026-W50/add?day=5&time=02:00\n      - text: +\n    - link \"Add session 12 Dec 2026 02:00\":\n      - /url: /week/2026-W50/add?day=6&time=02:00\n      - text: +\n    - link \"Add session 13 Dec 2026 02:00\":\n      - /url: /week/2026-W50/add?day=7&time=02:00\n      - text: +\n    - text: 03:00\n    - link \"Add session 7 Dec 2026 03:00\":\n      - /url: /week/2026-W50/add?day=1&time=03:00\n      - text: +\n    - link \"Add session 8 Dec 2026 03:00\":\n      - /url: /week/2026-W50/add?day=2&time=03:00\n      - text: +\n    - link \"Add session 9 Dec 2026 03:00\":\n      - /url: /week/2026-W50/add?day=3&time=03:00\n      - text: +\n    - link \"Add session 10 Dec 2026 03:00\":\n      - /url: /week/2026-W50/add?day=4&time=03:00\n      - text: +\n    - link \"Add session 11 Dec 2026 03:00\":\n      - /url: /week/2026-W50/add?day=5&time=03:00\n      - text: +\n    - link \"Add session 12 Dec 2026 03:00\":\n      - /url: /week/2026-W50/add?day=6&time=03:00\n      - text: +\n    - link \"Add session 13 Dec 2026 03:00\":\n      - /url: /week/2026-W50/add?day=7&time=03:00\n      - text: +\n    - text: 04:00\n    - link \"Add session 7 Dec 2026 04:00\":\n      - /url: /week/2026-W50/add?day=1&time=04:00\n      - text: +\n    - link \"Add session 8 Dec 2026 04:00\":\n      - /url: /week/2026-W50/add?day=2&time=04:00\n      - text: +\n    - link \"Add session 9 Dec 2026 04:00\":\n      - /url: /week/2026-W50/add?day=3&time=04:00\n      - text: +\n    - link \"Add session 10 Dec 2026 04:00\":\n      - /url: /week/2026-W50/add?day=4&time=04:00\n      - text: +\n    - link \"Add session 11 Dec 2026 04:00\":\n      - /url: /week/2026-W50/add?day=5&time=04:00\n      - text: +\n    - link \"Add session 12 Dec 2026 04:00\":\n      - /url: /week/2026-W50/add?day=6&time=04:00\n      - text: +\n    - link \"Add session 13 Dec 2026 04:00\":\n      - /url: /week/2026-W50/add?day=7&time=04:00\n      - text: +\n    - text: 05:00\n    - link \"Add session 7 Dec 2026 05:00\":\n      - /url: /week/2026-W50/add?day=1&time=05:00\n      - text: +\n    - link \"Add session 8 Dec 2026 05:00\":\n      - /url: /week/2026-W50/add?day=2&time=05:00\n      - text: +\n    - link \"Add session 9 Dec 2026 05:00\":\n      - /url: /week/2026-W50/add?day=3&time=05:00\n      - text: +\n    - link \"Add session 10 Dec 2026 05:00\":\n      - /url: /week/2026-W50/add?day=4&time=05:00\n      - text: +\n    - link \"Add session 11 Dec 2026 05:00\":\n      - /url: /week/2026-W50/add?day=5&time=05:00\n      - text: +\n    - link \"Add session 12 Dec 2026 05:00\":\n      - /url: /week/2026-W50/add?day=6&time=05:00\n      - text: +\n    - link \"Add session 13 Dec 2026 05:00\":\n      - /url: /week/2026-W50/add?day=7&time=05:00\n      - text: +\n    - text: 06:00\n    - link \"Add session 7 Dec 2026 06:00\":\n      - /url: /week/2026-W50/add?day=1&time=06:00\n      - text: +\n    - link \"Add session 8 Dec 2026 06:00\":\n      - /url: /week/2026-W50/add?day=2&time=06:00\n      - text: +\n    - link \"Add session 9 Dec 2026 06:00\":\n      - /url: /week/2026-W50/add?day=3&time=06:00\n      - text: +\n    - link \"Add session 10 Dec 2026 06:00\":\n      - /url: /week/2026-W50/add?day=4&time=06:00\n      - text: +\n    - link \"Add session 11 Dec 2026 06:00\":\n      - /url: /week/2026-W50/add?day=5&time=06:00\n      - text: +\n    - link \"Add session 12 Dec 2026 06:00\":\n      - /url: /week/2026-W50/add?day=6&time=06:00\n      - text: +\n    - link \"Add session 13 Dec 2026 06:00\":\n      - /url: /week/2026-W50/add?day=7&time=06:00\n      - text: +\n    - text: 07:00\n    - link \"Session 1, 07:00\":\n      - /url: /session/69675467-c35c-4ceb-a6c4-7462ec52954b\n      - text: Session 1 60m Lift\n    - link \"Add session 7 Dec 2026 07:00\":\n      - /url: /week/2026-W50/add?day=1&time=07:00\n      - text: +\n    - link \"Add session 8 Dec 2026 07:00\":\n      - /url: /week/2026-W50/add?day=2&time=07:00\n      - text: +\n    - link \"Add session 9 Dec 2026 07:00\":\n      - /url: /week/2026-W50/add?day=3&time=07:00\n      - text: +\n    - link \"Add session 10 Dec 2026 07:00\":\n      - /url: /week/2026-W50/add?day=4&time=07:00\n      - text: +\n    - link \"Add session 11 Dec 2026 07:00\":\n      - /url: /week/2026-W50/add?day=5&time=07:00\n      - text: +\n    - link \"Add session 12 Dec 2026 07:00\":\n      - /url: /week/2026-W50/add?day=6&time=07:00\n      - text: +\n    - link \"Add session 13 Dec 2026 07:00\":\n      - /url: /week/2026-W50/add?day=7&time=07:00\n      - text: +\n    - text: 08:00\n    - link \"Add session 7 Dec 2026 08:00\":\n      - /url: /week/2026-W50/add?day=1&time=08:00\n      - text: +\n    - link \"Session 2, 08:00\":\n      - /url: /session/eedfee1f-5e65-41f9-83a7-519477133496\n      - text: Session 2 60m Lift\n    - link \"Add session 8 Dec 2026 08:00\":\n      - /url: /week/2026-W50/add?day=2&time=08:00\n      - text: +\n    - link \"Add session 9 Dec 2026 08:00\":\n      - /url: /week/2026-W50/add?day=3&time=08:00\n      - text: +\n    - link \"Add session 10 Dec 2026 08:00\":\n      - /url: /week/2026-W50/add?day=4&time=08:00\n      - text: +\n    - link \"Add session 11 Dec 2026 08:00\":\n      - /url: /week/2026-W50/add?day=5&time=08:00\n      - text: +\n    - link \"Add session 12 Dec 2026 08:00\":\n      - /url: /week/2026-W50/add?day=6&time=08:00\n      - text: +\n    - link \"Add session 13 Dec 2026 08:00\":\n      - /url: /week/2026-W50/add?day=7&time=08:00\n      - text: +\n    - text: 09:00\n    - link \"Add session 7 Dec 2026 09:00\":\n      - /url: /week/2026-W50/add?day=1&time=09:00\n      - text: +\n    - link \"Add session 8 Dec 2026 09:00\":\n      - /url: /week/2026-W50/add?day=2&time=09:00\n      - text: +\n    - link \"Session 3, 09:00\":\n      - /url: /session/c4676d76-ae0d-455b-ab3a-e9d416900167\n      - text: Session 3 60m Lift\n    - link \"Add session 9 Dec 2026 09:00\":\n      - /url: /week/2026-W50/add?day=3&time=09:00\n      - text: +\n    - link \"Add session 10 Dec 2026 09:00\":\n      - /url: /week/2026-W50/add?day=4&time=09:00\n      - text: +\n    - link \"Add session 11 Dec 2026 09:00\":\n      - /url: /week/2026-W50/add?day=5&time=09:00\n      - text: +\n    - link \"Add session 12 Dec 2026 09:00\":\n      - /url: /week/2026-W50/add?day=6&time=09:00\n      - text: +\n    - link \"Add session 13 Dec 2026 09:00\":\n      - /url: /week/2026-W50/add?day=7&time=09:00\n      - text: +\n    - text: 10:00\n    - link \"Add session 7 Dec 2026 10:00\":\n      - /url: /week/2026-W50/add?day=1&time=10:00\n      - text: +\n    - link \"Add session 8 Dec 2026 10:00\":\n      - /url: /week/2026-W50/add?day=2&time=10:00\n      - text: +\n    - link \"Add session 9 Dec 2026 10:00\":\n      - /url: /week/2026-W50/add?day=3&time=10:00\n      - text: +\n    - link \"Session 4, 10:00\":\n      - /url: /session/e08c67f4-0153-47d3-9da4-257d6c19d540\n      - text: Session 4 60m Lift\n    - link \"Add session 10 Dec 2026 10:00\":\n      - /url: /week/2026-W50/add?day=4&time=10:00\n      - text: +\n    - link \"Add session 11 Dec 2026 10:00\":\n      - /url: /week/2026-W50/add?day=5&time=10:00\n      - text: +\n    - link \"Add session 12 Dec 2026 10:00\":\n      - /url: /week/2026-W50/add?day=6&time=10:00\n      - text: +\n    - link \"Add session 13 Dec 2026 10:00\":\n      - /url: /week/2026-W50/add?day=7&time=10:00\n      - text: +\n    - text: 11:00\n    - link \"Add session 7 Dec 2026 11:00\":\n      - /url: /week/2026-W50/add?day=1&time=11:00\n      - text: +\n    - link \"Add session 8 Dec 2026 11:00\":\n      - /url: /week/2026-W50/add?day=2&time=11:00\n      - text: +\n    - link \"Add session 9 Dec 2026 11:00\":\n      - /url: /week/2026-W50/add?day=3&time=11:00\n      - text: +\n    - link \"Add session 10 Dec 2026 11:00\":\n      - /url: /week/2026-W50/add?day=4&time=11:00\n      - text: +\n    - link \"Session 5, 11:00\":\n      - /url: /session/bb30ef84-6172-4c06-b7e7-431bb2fac963\n      - text: Session 5 60m Lift\n    - link \"Add session 11 Dec 2026 11:00\":\n      - /url: /week/2026-W50/add?day=5&time=11:00\n      - text: +\n    - link \"Add session 12 Dec 2026 11:00\":\n      - /url: /week/2026-W50/add?day=6&time=11:00\n      - text: +\n    - link \"Add session 13 Dec 2026 11:00\":\n      - /url: /week/2026-W50/add?day=7&time=11:00\n      - text: +\n    - text: 12:00\n    - link \"Add session 7 Dec 2026 12:00\":\n      - /url: /week/2026-W50/add?day=1&time=12:00\n      - text: +\n    - link \"Add session 8 Dec 2026 12:00\":\n      - /url: /week/2026-W50/add?day=2&time=12:00\n      - text: +\n    - link \"Add session 9 Dec 2026 12:00\":\n      - /url: /week/2026-W50/add?day=3&time=12:00\n      - text: +\n    - link \"Add session 10 Dec 2026 12:00\":\n      - /url: /week/2026-W50/add?day=4&time=12:00\n      - text: +\n    - link \"Add session 11 Dec 2026 12:00\":\n      - /url: /week/2026-W50/add?day=5&time=12:00\n      - text: +\n    - link \"Session 6, 12:00\":\n      - /url: /session/3c58c24a-bdf7-41bd-b979-aaf75d50ea4f\n      - text: Session 6 60m Lift\n    - link \"Add session 12 Dec 2026 12:00\":\n      - /url: /week/2026-W50/add?day=6&time=12:00\n      - text: +\n    - link \"Add session 13 Dec 2026 12:00\":\n      - /url: /week/2026-W50/add?day=7&time=12:00\n      - text: +\n    - text: 13:00\n    - link \"Add session 7 Dec 2026 13:00\":\n      - /url: /week/2026-W50/add?day=1&time=13:00\n      - text: +\n    - link \"Add session 8 Dec 2026 13:00\":\n      - /url: /week/2026-W50/add?day=2&time=13:00\n      - text: +\n    - link \"Add session 9 Dec 2026 13:00\":\n      - /url: /week/2026-W50/add?day=3&time=13:00\n      - text: +\n    - link \"Add session 10 Dec 2026 13:00\":\n      - /url: /week/2026-W50/add?day=4&time=13:00\n      - text: +\n    - link \"Add session 11 Dec 2026 13:00\":\n      - /url: /week/2026-W50/add?day=5&time=13:00\n      - text: +\n    - link \"Add session 12 Dec 2026 13:00\":\n      - /url: /week/2026-W50/add?day=6&time=13:00\n      - text: +\n    - link \"Session 7, 13:00\":\n      - /url: /session/e62362fe-bc7a-45cb-a7ed-d28044badb98\n      - text: Session 7 60m Lift\n    - link \"Add session 13 Dec 2026 13:00\":\n      - /url: /week/2026-W50/add?day=7&time=13:00\n      - text: +\n    - text: 14:00\n    - link \"Session 8, 14:00\":\n      - /url: /session/ee647487-6af0-4ca2-b817-0a412e234e80\n      - text: Session 8 60m Lift\n    - link \"Add session 7 Dec 2026 14:00\":\n      - /url: /week/2026-W50/add?day=1&time=14:00\n      - text: +\n    - link \"Add session 8 Dec 2026 14:00\":\n      - /url: /week/2026-W50/add?day=2&time=14:00\n      - text: +\n    - link \"Add session 9 Dec 2026 14:00\":\n      - /url: /week/2026-W50/add?day=3&time=14:00\n      - text: +\n    - link \"Add session 10 Dec 2026 14:00\":\n      - /url: /week/2026-W50/add?day=4&time=14:00\n      - text: +\n    - link \"Add session 11 Dec 2026 14:00\":\n      - /url: /week/2026-W50/add?day=5&time=14:00\n      - text: +\n    - link \"Add session 12 Dec 2026 14:00\":\n      - /url: /week/2026-W50/add?day=6&time=14:00\n      - text: +\n    - link \"Add session 13 Dec 2026 14:00\":\n      - /url: /week/2026-W50/add?day=7&time=14:00\n      - text: +\n    - text: 15:00\n    - link \"Add session 7 Dec 2026 15:00\":\n      - /url: /week/2026-W50/add?day=1&time=15:00\n      - text: +\n    - link \"Session 9, 15:00\":\n      - /url: /session/01dd5c8d-d36f-4117-b299-44814d85fb18\n      - text: Session 9 60m Lift\n    - link \"Add session 8 Dec 2026 15:00\":\n      - /url: /week/2026-W50/add?day=2&time=15:00\n      - text: +\n    - link \"Add session 9 Dec 2026 15:00\":\n      - /url: /week/2026-W50/add?day=3&time=15:00\n      - text: +\n    - link \"Add session 10 Dec 2026 15:00\":\n      - /url: /week/2026-W50/add?day=4&time=15:00\n      - text: +\n    - link \"Add session 11 Dec 2026 15:00\":\n      - /url: /week/2026-W50/add?day=5&time=15:00\n      - text: +\n    - link \"Add session 12 Dec 2026 15:00\":\n      - /url: /week/2026-W50/add?day=6&time=15:00\n      - text: +\n    - link \"Add session 13 Dec 2026 15:00\":\n      - /url: /week/2026-W50/add?day=7&time=15:00\n      - text: +\n    - text: 16:00\n    - link \"Add session 7 Dec 2026 16:00\":\n      - /url: /week/2026-W50/add?day=1&time=16:00\n      - text: +\n    - link \"Add session 8 Dec 2026 16:00\":\n      - /url: /week/2026-W50/add?day=2&time=16:00\n      - text: +\n    - link \"Session 10, 16:00\":\n      - /url: /session/968e7f84-b94d-4337-bcc6-c5ec133709b9\n      - text: Session 10 60m Lift\n    - link \"Add session 9 Dec 2026 16:00\":\n      - /url: /week/2026-W50/add?day=3&time=16:00\n      - text: +\n    - link \"Add session 10 Dec 2026 16:00\":\n      - /url: /week/2026-W50/add?day=4&time=16:00\n      - text: +\n    - link \"Add session 11 Dec 2026 16:00\":\n      - /url: /week/2026-W50/add?day=5&time=16:00\n      - text: +\n    - link \"Add session 12 Dec 2026 16:00\":\n      - /url: /week/2026-W50/add?day=6&time=16:00\n      - text: +\n    - link \"Add session 13 Dec 2026 16:00\":\n      - /url: /week/2026-W50/add?day=7&time=16:00\n      - text: +\n    - text: 17:00\n    - link \"Add session 7 Dec 2026 17:00\":\n      - /url: /week/2026-W50/add?day=1&time=17:00\n      - text: +\n    - link \"Add session 8 Dec 2026 17:00\":\n      - /url: /week/2026-W50/add?day=2&time=17:00\n      - text: +\n    - link \"Add session 9 Dec 2026 17:00\":\n      - /url: /week/2026-W50/add?day=3&time=17:00\n      - text: +\n    - link \"Add session 10 Dec 2026 17:00\":\n      - /url: /week/2026-W50/add?day=4&time=17:00\n      - text: +\n    - link \"Add session 11 Dec 2026 17:00\":\n      - /url: /week/2026-W50/add?day=5&time=17:00\n      - text: +\n    - link \"Add session 12 Dec 2026 17:00\":\n      - /url: /week/2026-W50/add?day=6&time=17:00\n      - text: +\n    - link \"Add session 13 Dec 2026 17:00\":\n      - /url: /week/2026-W50/add?day=7&time=17:00\n      - text: +\n    - text: 18:00\n    - link \"Add session 7 Dec 2026 18:00\":\n      - /url: /week/2026-W50/add?day=1&time=18:00\n      - text: +\n    - link \"Add session 8 Dec 2026 18:00\":\n      - /url: /week/2026-W50/add?day=2&time=18:00\n      - text: +\n    - link \"Add session 9 Dec 2026 18:00\":\n      - /url: /week/2026-W50/add?day=3&time=18:00\n      - text: +\n    - link \"Add session 10 Dec 2026 18:00\":\n      - /url: /week/2026-W50/add?day=4&time=18:00\n      - text: +\n    - link \"Add session 11 Dec 2026 18:00\":\n      - /url: /week/2026-W50/add?day=5&time=18:00\n      - text: +\n    - link \"Add session 12 Dec 2026 18:00\":\n      - /url: /week/2026-W50/add?day=6&time=18:00\n      - text: +\n    - link \"Add session 13 Dec 2026 18:00\":\n      - /url: /week/2026-W50/add?day=7&time=18:00\n      - text: +\n    - text: 19:00\n    - link \"Add session 7 Dec 2026 19:00\":\n      - /url: /week/2026-W50/add?day=1&time=19:00\n      - text: +\n    - link \"Add session 8 Dec 2026 19:00\":\n      - /url: /week/2026-W50/add?day=2&time=19:00\n      - text: +\n    - link \"Add session 9 Dec 2026 19:00\":\n      - /url: /week/2026-W50/add?day=3&time=19:00\n      - text: +\n    - link \"Add session 10 Dec 2026 19:00\":\n      - /url: /week/2026-W50/add?day=4&time=19:00\n      - text: +\n    - link \"Add session 11 Dec 2026 19:00\":\n      - /url: /week/2026-W50/add?day=5&time=19:00\n      - text: +\n    - link \"Add session 12 Dec 2026 19:00\":\n      - /url: /week/2026-W50/add?day=6&time=19:00\n      - text: +\n    - link \"Add session 13 Dec 2026 19:00\":\n      - /url: /week/2026-W50/add?day=7&time=19:00\n      - text: +\n    - text: 20:00\n    - link \"Add session 7 Dec 2026 20:00\":\n      - /url: /week/2026-W50/add?day=1&time=20:00\n      - text: +\n    - link \"Add session 8 Dec 2026 20:00\":\n      - /url: /week/2026-W50/add?day=2&time=20:00\n      - text: +\n    - link \"Add session 9 Dec 2026 20:00\":\n      - /url: /week/2026-W50/add?day=3&time=20:00\n      - text: +\n    - link \"Add session 10 Dec 2026 20:00\":\n      - /url: /week/2026-W50/add?day=4&time=20:00\n      - text: +\n    - link \"Add session 11 Dec 2026 20:00\":\n      - /url: /week/2026-W50/add?day=5&time=20:00\n      - text: +\n    - link \"Add session 12 Dec 2026 20:00\":\n      - /url: /week/2026-W50/add?day=6&time=20:00\n      - text: +\n    - link \"Add session 13 Dec 2026 20:00\":\n      - /url: /week/2026-W50/add?day=7&time=20:00\n      - text: +\n    - text: 21:00\n    - link \"Add session 7 Dec 2026 21:00\":\n      - /url: /week/2026-W50/add?day=1&time=21:00\n      - text: +\n    - link \"Add session 8 Dec 2026 21:00\":\n      - /url: /week/2026-W50/add?day=2&time=21:00\n      - text: +\n    - link \"Add session 9 Dec 2026 21:00\":\n      - /url: /week/2026-W50/add?day=3&time=21:00\n      - text: +\n    - link \"Add session 10 Dec 2026 21:00\":\n      - /url: /week/2026-W50/add?day=4&time=21:00\n      - text: +\n    - link \"Add session 11 Dec 2026 21:00\":\n      - /url: /week/2026-W50/add?day=5&time=21:00\n      - text: +\n    - link \"Add session 12 Dec 2026 21:00\":\n      - /url: /week/2026-W50/add?day=6&time=21:00\n      - text: +\n    - link \"Add session 13 Dec 2026 21:00\":\n      - /url: /week/2026-W50/add?day=7&time=21:00\n      - text: +\n    - text: 22:00\n    - link \"Add session 7 Dec 2026 22:00\":\n      - /url: /week/2026-W50/add?day=1&time=22:00\n      - text: +\n    - link \"Add session 8 Dec 2026 22:00\":\n      - /url: /week/2026-W50/add?day=2&time=22:00\n      - text: +\n    - link \"Add session 9 Dec 2026 22:00\":\n      - /url: /week/2026-W50/add?day=3&time=22:00\n      - text: +\n    - link \"Add session 10 Dec 2026 22:00\":\n      - /url: /week/2026-W50/add?day=4&time=22:00\n      - text: +\n    - link \"Add session 11 Dec 2026 22:00\":\n      - /url: /week/2026-W50/add?day=5&time=22:00\n      - text: +\n    - link \"Add session 12 Dec 2026 22:00\":\n      - /url: /week/2026-W50/add?day=6&time=22:00\n      - text: +\n    - link \"Add session 13 Dec 2026 22:00\":\n      - /url: /week/2026-W50/add?day=7&time=22:00\n      - text: +\n    - text: 23:00\n    - link \"Add session 7 Dec 2026 23:00\":\n      - /url: /week/2026-W50/add?day=1&time=23:00\n      - text: +\n    - link \"Add session 8 Dec 2026 23:00\":\n      - /url: /week/2026-W50/add?day=2&time=23:00\n      - text: +\n    - link \"Add session 9 Dec 2026 23:00\":\n      - /url: /week/2026-W50/add?day=3&time=23:00\n      - text: +\n    - link \"Add session 10 Dec 2026 23:00\":\n      - /url: /week/2026-W50/add?day=4&time=23:00\n      - text: +\n    - link \"Add session 11 Dec 2026 23:00\":\n      - /url: /week/2026-W50/add?day=5&time=23:00\n      - text: +\n    - link \"Add session 12 Dec 2026 23:00\":\n      - /url: /week/2026-W50/add?day=6&time=23:00\n      - text: +\n    - link \"Add session 13 Dec 2026 23:00\":\n      - /url: /week/2026-W50/add?day=7&time=23:00\n      - text: +"
+    },
+    {
+      "name": "home",
+      "runs": [
+        {
+          "ttfbMs": 60.441,
+          "totalMs": 79.727,
+          "navigationMs": 80,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/routines",
+              "status": 200,
+              "bytes": 2
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 31460
+            }
+          ]
+        },
+        {
+          "ttfbMs": 82.997,
+          "totalMs": 112.106,
+          "navigationMs": 112.80000019073486,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/routines",
+              "status": 200,
+              "bytes": 2
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 31460
+            }
+          ]
+        },
+        {
+          "ttfbMs": 67.348,
+          "totalMs": 111.467,
+          "navigationMs": 111.80000019073486,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/routines",
+              "status": 200,
+              "bytes": 2
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 31460
+            }
+          ]
+        },
+        {
+          "ttfbMs": 73.084,
+          "totalMs": 115.842,
+          "navigationMs": 116.5,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/routines",
+              "status": 200,
+              "bytes": 2
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 31460
+            }
+          ]
+        },
+        {
+          "ttfbMs": 89.142,
+          "totalMs": 123,
+          "navigationMs": 123.5,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/routines",
+              "status": 200,
+              "bytes": 2
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 31460
+            }
+          ]
+        },
+        {
+          "ttfbMs": 53.595,
+          "totalMs": 75.416,
+          "navigationMs": 76.30000019073486,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 31460
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/routines",
+              "status": 200,
+              "bytes": 2
+            }
+          ]
+        },
+        {
+          "ttfbMs": 58.822,
+          "totalMs": 88.405,
+          "navigationMs": 88.80000019073486,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 31460
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/routines",
+              "status": 200,
+              "bytes": 2
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            }
+          ]
+        },
+        {
+          "ttfbMs": 109.322,
+          "totalMs": 153.032,
+          "navigationMs": 153.69999980926514,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/routines",
+              "status": 200,
+              "bytes": 2
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 31460
+            }
+          ]
+        },
+        {
+          "ttfbMs": 85.604,
+          "totalMs": 122.173,
+          "navigationMs": 122.69999980926514,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/routines",
+              "status": 200,
+              "bytes": 2
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 31460
+            }
+          ]
+        }
+      ],
+      "output": "- main:\n  - link \"New TrainGrid 1.0 is here · See what’s new\":\n    - /url: /whats-new\n  - paragraph: Your training, thoughtfully together\n  - paragraph: Monday, 7 December 2026\n  - heading \"Welcome, E2E Member.\" [level=1]\n  - paragraph: A clear look at today, with the rest of the week in view.\n  - button \"Start an unplanned workout\"\n  - link \"Open weekly planner\":\n    - /url: /week/2026-W50?day=1\n  - region \"Today’s planned sessions\":\n    - heading \"Today’s planned sessions\" [level=2]\n    - link \"+ Add session\":\n      - /url: /week/2026-W50/add?day=1\n    - list:\n      - listitem:\n        - text: Strength 05:45 · 1 h In progress\n        - heading \"Upper body\" [level=3]:\n          - link \"Upper body\":\n            - /url: /session/113acd87-1b39-4603-a5e9-ba793995606f\n        - paragraph: 6 items · Barbell\n        - 'link \"Resume workout: Upper body\"':\n          - /url: /workout/113acd87-1b39-4603-a5e9-ba793995606f\n          - text: Resume workout\n        - 'link \"Session details: Upper body\"':\n          - /url: /session/113acd87-1b39-4603-a5e9-ba793995606f\n          - text: Details\n        - 'button \"Discard workout: Upper body\"': Discard workout\n      - listitem:\n        - text: Strength 07:00 · 1 h\n        - heading \"Session 1\" [level=3]:\n          - link \"Session 1\":\n            - /url: /session/69675467-c35c-4ceb-a6c4-7462ec52954b\n        - paragraph: 6 items · Barbell\n        - 'link \"Start workout: Session 1\"':\n          - /url: /workout/69675467-c35c-4ceb-a6c4-7462ec52954b\n          - text: Start workout\n        - 'link \"Session details: Session 1\"':\n          - /url: /session/69675467-c35c-4ceb-a6c4-7462ec52954b\n          - text: Details\n      - listitem:\n        - text: Strength 14:00 · 1 h\n        - heading \"Session 8\" [level=3]:\n          - link \"Session 8\":\n            - /url: /session/ee647487-6af0-4ca2-b817-0a412e234e80\n        - paragraph: 6 items · Barbell\n        - 'link \"Start workout: Session 8\"':\n          - /url: /workout/ee647487-6af0-4ca2-b817-0a412e234e80\n          - text: Start workout\n        - 'link \"Session details: Session 8\"':\n          - /url: /session/ee647487-6af0-4ca2-b817-0a412e234e80\n          - text: Details\n  - complementary \"This week\":\n    - region \"This week\":\n      - heading \"This week\" [level=2]\n      - paragraph: Planned sessions · Monday–Sunday\n      - navigation \"Weekly planned sessions\":\n        - list:\n          - listitem:\n            - 'link \"Mon 7, today: 3 planned sessions\"':\n              - /url: /week/2026-W50?day=1\n              - text: Mon 7 3\n          - listitem:\n            - 'link \"Tue 8: 2 planned sessions\"':\n              - /url: /week/2026-W50?day=2\n              - text: Tue 8 2\n          - listitem:\n            - 'link \"Wed 9: 2 planned sessions\"':\n              - /url: /week/2026-W50?day=3\n              - text: Wed 9 2\n          - listitem:\n            - 'link \"Thu 10: 1 planned session\"':\n              - /url: /week/2026-W50?day=4\n              - text: Thu 10 1\n          - listitem:\n            - 'link \"Fri 11: 1 planned session\"':\n              - /url: /week/2026-W50?day=5\n              - text: Fri 11 1\n          - listitem:\n            - 'link \"Sat 12: 1 planned session\"':\n              - /url: /week/2026-W50?day=6\n              - text: Sat 12 1\n          - listitem:\n            - 'link \"Sun 13: 1 planned session\"':\n              - /url: /week/2026-W50?day=7\n              - text: Sun 13 1\n      - paragraph: Your plan has room to move. Open any day to make it yours.\n      - link \"View full planner\":\n        - /url: /week/2026-W50?day=1\n  - region \"My routines\":\n    - heading \"My routines\" [level=2]\n    - link \"+ Create routine\":\n      - /url: /library/new\n    - paragraph: Familiar work, ready for another week.\n    - heading \"Make a routine your own.\" [level=3]\n    - text: Create a personal routine or copy one from the shared library. Your routines are only visible to you.\n    - link \"Create your first routine\":\n      - /url: /library/new\n    - link \"Browse TrainGrid routines\":\n      - /url: /library?scope=global\n    - link \"Browse My Library\":\n      - /url: /library?scope=mine"
+    },
+    {
+      "name": "feed",
+      "runs": [
+        {
+          "ttfbMs": 54.106,
+          "totalMs": 132.189,
+          "navigationMs": 132.60000038146973,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/social_profiles",
+              "status": 200,
+              "bytes": 187
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "POST",
+              "endpoint": "/rest/v1/rpc/social_posts",
+              "status": 200,
+              "bytes": 11655
+            }
+          ]
+        },
+        {
+          "ttfbMs": 101.147,
+          "totalMs": 185.953,
+          "navigationMs": 186.59999990463257,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/social_profiles",
+              "status": 200,
+              "bytes": 187
+            },
+            {
+              "method": "POST",
+              "endpoint": "/rest/v1/rpc/social_posts",
+              "status": 200,
+              "bytes": 11655
+            }
+          ]
+        },
+        {
+          "ttfbMs": 80.567,
+          "totalMs": 156.03,
+          "navigationMs": 156.40000009536743,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/social_profiles",
+              "status": 200,
+              "bytes": 187
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "POST",
+              "endpoint": "/rest/v1/rpc/social_posts",
+              "status": 200,
+              "bytes": 11655
+            }
+          ]
+        },
+        {
+          "ttfbMs": 74.226,
+          "totalMs": 167.438,
+          "navigationMs": 168,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/social_profiles",
+              "status": 200,
+              "bytes": 187
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "POST",
+              "endpoint": "/rest/v1/rpc/social_posts",
+              "status": 200,
+              "bytes": 11655
+            }
+          ]
+        },
+        {
+          "ttfbMs": 72.986,
+          "totalMs": 151.211,
+          "navigationMs": 151.7999997138977,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/social_profiles",
+              "status": 200,
+              "bytes": 187
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "POST",
+              "endpoint": "/rest/v1/rpc/social_posts",
+              "status": 200,
+              "bytes": 11655
+            }
+          ]
+        },
+        {
+          "ttfbMs": 85.829,
+          "totalMs": 168.074,
+          "navigationMs": 168.59999990463257,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/social_profiles",
+              "status": 200,
+              "bytes": 187
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "POST",
+              "endpoint": "/rest/v1/rpc/social_posts",
+              "status": 200,
+              "bytes": 11655
+            }
+          ]
+        },
+        {
+          "ttfbMs": 77.606,
+          "totalMs": 154.546,
+          "navigationMs": 155.09999990463257,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/social_profiles",
+              "status": 200,
+              "bytes": 187
+            },
+            {
+              "method": "POST",
+              "endpoint": "/rest/v1/rpc/social_posts",
+              "status": 200,
+              "bytes": 11655
+            }
+          ]
+        },
+        {
+          "ttfbMs": 76.36,
+          "totalMs": 175.161,
+          "navigationMs": 176.5,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/social_profiles",
+              "status": 200,
+              "bytes": 187
+            },
+            {
+              "method": "POST",
+              "endpoint": "/rest/v1/rpc/social_posts",
+              "status": 200,
+              "bytes": 11655
+            }
+          ]
+        },
+        {
+          "ttfbMs": 75.725,
+          "totalMs": 193.398,
+          "navigationMs": 193.7999997138977,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/social_profiles",
+              "status": 200,
+              "bytes": 187
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "POST",
+              "endpoint": "/rest/v1/rpc/social_posts",
+              "status": 200,
+              "bytes": 11655
+            }
+          ]
+        }
+      ],
+      "output": "- main:\n  - paragraph: Feed\n  - heading \"Training together\" [level=1]\n  - paragraph: Session updates from you and the people you follow. Nothing is shared unless you post it.\n  - link \"Post an update\":\n    - /url: /feed/new\n  - link \"Find people\":\n    - /url: /people\n  - heading \"Posts\" [level=2]\n  - list \"Posts, newest first\":\n    - listitem:\n      - article \"Author 0\":\n        - heading \"Author 0\" [level=3]:\n          - link \"Author 0\":\n            - /url: /people/a0_063050\n        - paragraph:\n          - text: \"@a0_063050\"\n          - link \"1 min ago\":\n            - /url: /posts/2816f605-dfee-4c9a-a578-201d8ad6615d\n            - time: 1 min ago\n        - paragraph: Session 0 done\n        - paragraph: Session\n        - paragraph: Run 0\n        - paragraph: LiftMon 7 Dec\n        - button \"Like. 0 likes\"\n        - link \"Comment\":\n          - /url: /posts/2816f605-dfee-4c9a-a578-201d8ad6615d#comments\n    - listitem:\n      - article \"Author 0\":\n        - heading \"Author 0\" [level=3]:\n          - link \"Author 0\":\n            - /url: /people/a0_063050\n        - paragraph:\n          - text: \"@a0_063050\"\n          - link \"1 h ago\":\n            - /url: /posts/2f9303ca-3f17-4788-99cc-39b525b101db\n            - time: 1 h ago\n        - paragraph: Session 1 done\n        - paragraph: Session\n        - paragraph: Run 1\n        - paragraph: LiftSun 6 Dec\n        - button \"Like. 0 likes\"\n        - link \"Comment\":\n          - /url: /posts/2f9303ca-3f17-4788-99cc-39b525b101db#comments\n    - listitem:\n      - article \"Author 1\":\n        - heading \"Author 1\" [level=3]:\n          - link \"Author 1\":\n            - /url: /people/a1_8e8a64\n        - paragraph:\n          - text: \"@a1_8e8a64\"\n          - link \"2 h ago\":\n            - /url: /posts/78dad894-cbf0-4846-a721-f4520667d88a\n            - time: 2 h ago\n        - paragraph: Session 0 done\n        - paragraph: Session\n        - paragraph: Run 0\n        - paragraph: LiftMon 7 Dec\n        - button \"Like. 0 likes\"\n        - link \"Comment\":\n          - /url: /posts/78dad894-cbf0-4846-a721-f4520667d88a#comments\n    - listitem:\n      - article \"Author 1\":\n        - heading \"Author 1\" [level=3]:\n          - link \"Author 1\":\n            - /url: /people/a1_8e8a64\n        - paragraph:\n          - text: \"@a1_8e8a64\"\n          - link \"3 h ago\":\n            - /url: /posts/d38d2046-8320-418a-ae2e-299f1b044988\n            - time: 3 h ago\n        - paragraph: Session 1 done\n        - paragraph: Session\n        - paragraph: Run 1\n        - paragraph: LiftSun 6 Dec\n        - button \"Like. 0 likes\"\n        - link \"Comment\":\n          - /url: /posts/d38d2046-8320-418a-ae2e-299f1b044988#comments\n    - listitem:\n      - article \"Author 2\":\n        - heading \"Author 2\" [level=3]:\n          - link \"Author 2\":\n            - /url: /people/a2_87afb5\n        - paragraph:\n          - text: \"@a2_87afb5\"\n          - link \"4 h ago\":\n            - /url: /posts/2f24757f-10ca-4c6e-a08e-a79f707661f4\n            - time: 4 h ago\n        - paragraph: Session 0 done\n        - paragraph: Session\n        - paragraph: Run 0\n        - paragraph: LiftMon 7 Dec\n        - button \"Like. 0 likes\"\n        - link \"Comment\":\n          - /url: /posts/2f24757f-10ca-4c6e-a08e-a79f707661f4#comments\n    - listitem:\n      - article \"Author 2\":\n        - heading \"Author 2\" [level=3]:\n          - link \"Author 2\":\n            - /url: /people/a2_87afb5\n        - paragraph:\n          - text: \"@a2_87afb5\"\n          - link \"5 h ago\":\n            - /url: /posts/53eb1dad-e5f8-497a-ad84-fe65bd59c7d9\n            - time: 5 h ago\n        - paragraph: Session 1 done\n        - paragraph: Session\n        - paragraph: Run 1\n        - paragraph: LiftSun 6 Dec\n        - button \"Like. 0 likes\"\n        - link \"Comment\":\n          - /url: /posts/53eb1dad-e5f8-497a-ad84-fe65bd59c7d9#comments\n    - listitem:\n      - article \"Author 3\":\n        - heading \"Author 3\" [level=3]:\n          - link \"Author 3\":\n            - /url: /people/a3_6eafc0\n        - paragraph:\n          - text: \"@a3_6eafc0\"\n          - link \"6 h ago\":\n            - /url: /posts/dff2a93a-fe82-4ef5-ac02-72aa0e2867d1\n            - time: 6 h ago\n        - paragraph: Session 0 done\n        - paragraph: Session\n        - paragraph: Run 0\n        - paragraph: LiftMon 7 Dec\n        - button \"Like. 0 likes\"\n        - link \"Comment\":\n          - /url: /posts/dff2a93a-fe82-4ef5-ac02-72aa0e2867d1#comments\n    - listitem:\n      - article \"Author 3\":\n        - heading \"Author 3\" [level=3]:\n          - link \"Author 3\":\n            - /url: /people/a3_6eafc0\n        - paragraph:\n          - text: \"@a3_6eafc0\"\n          - link \"7 h ago\":\n            - /url: /posts/97a106b2-97c0-41e0-beb3-7ef9bbd3cf8d\n            - time: 7 h ago\n        - paragraph: Session 1 done\n        - paragraph: Session\n        - paragraph: Run 1\n        - paragraph: LiftSun 6 Dec\n        - button \"Like. 0 likes\"\n        - link \"Comment\":\n          - /url: /posts/97a106b2-97c0-41e0-beb3-7ef9bbd3cf8d#comments\n    - listitem:\n      - article \"Author 4\":\n        - heading \"Author 4\" [level=3]:\n          - link \"Author 4\":\n            - /url: /people/a4_a36662\n        - paragraph:\n          - text: \"@a4_a36662\"\n          - link \"8 h ago\":\n            - /url: /posts/ba51ec8b-8093-4679-935a-3db786570ee8\n            - time: 8 h ago\n        - paragraph: Session 0 done\n        - paragraph: Session\n        - paragraph: Run 0\n        - paragraph: LiftMon 7 Dec\n        - button \"Like. 0 likes\"\n        - link \"Comment\":\n          - /url: /posts/ba51ec8b-8093-4679-935a-3db786570ee8#comments\n    - listitem:\n      - article \"Author 4\":\n        - heading \"Author 4\" [level=3]:\n          - link \"Author 4\":\n            - /url: /people/a4_a36662\n        - paragraph:\n          - text: \"@a4_a36662\"\n          - link \"9 h ago\":\n            - /url: /posts/bbbb88a3-d860-4994-b80b-dd27ef83bb0a\n            - time: 9 h ago\n        - paragraph: Session 1 done\n        - paragraph: Session\n        - paragraph: Run 1\n        - paragraph: LiftSun 6 Dec\n        - button \"Like. 0 likes\"\n        - link \"Comment\":\n          - /url: /posts/bbbb88a3-d860-4994-b80b-dd27ef83bb0a#comments\n    - listitem:\n      - article \"Author 5\":\n        - heading \"Author 5\" [level=3]:\n          - link \"Author 5\":\n            - /url: /people/a5_ac513c\n        - paragraph:\n          - text: \"@a5_ac513c\"\n          - link \"10 h ago\":\n            - /url: /posts/7f906287-7641-4baa-9cd3-4b5458567f14\n            - time: 10 h ago\n        - paragraph: Session 0 done\n        - paragraph: Session\n        - paragraph: Run 0\n        - paragraph: LiftMon 7 Dec\n        - button \"Like. 0 likes\"\n        - link \"Comment\":\n          - /url: /posts/7f906287-7641-4baa-9cd3-4b5458567f14#comments\n    - listitem:\n      - article \"Author 5\":\n        - heading \"Author 5\" [level=3]:\n          - link \"Author 5\":\n            - /url: /people/a5_ac513c\n        - paragraph:\n          - text: \"@a5_ac513c\"\n          - link \"11 h ago\":\n            - /url: /posts/c93a2c95-7404-4809-8304-73a6a2bcda2b\n            - time: 11 h ago\n        - paragraph: Session 1 done\n        - paragraph: Session\n        - paragraph: Run 1\n        - paragraph: LiftSun 6 Dec\n        - button \"Like. 0 likes\"\n        - link \"Comment\":\n          - /url: /posts/c93a2c95-7404-4809-8304-73a6a2bcda2b#comments\n    - listitem:\n      - article \"Author 6\":\n        - heading \"Author 6\" [level=3]:\n          - link \"Author 6\":\n            - /url: /people/a6_6c3a05\n        - paragraph:\n          - text: \"@a6_6c3a05\"\n          - link \"12 h ago\":\n            - /url: /posts/8cdaa01e-8a04-4bd1-98f1-dc1430d87233\n            - time: 12 h ago\n        - paragraph: Session 0 done\n        - paragraph: Session\n        - paragraph: Run 0\n        - paragraph: LiftMon 7 Dec\n        - button \"Like. 0 likes\"\n        - link \"Comment\":\n          - /url: /posts/8cdaa01e-8a04-4bd1-98f1-dc1430d87233#comments\n    - listitem:\n      - article \"Author 6\":\n        - heading \"Author 6\" [level=3]:\n          - link \"Author 6\":\n            - /url: /people/a6_6c3a05\n        - paragraph:\n          - text: \"@a6_6c3a05\"\n          - link \"13 h ago\":\n            - /url: /posts/5e40783a-c7bc-4faa-9eea-66aef7e05443\n            - time: 13 h ago\n        - paragraph: Session 1 done\n        - paragraph: Session\n        - paragraph: Run 1\n        - paragraph: LiftSun 6 Dec\n        - button \"Like. 0 likes\"\n        - link \"Comment\":\n          - /url: /posts/5e40783a-c7bc-4faa-9eea-66aef7e05443#comments\n    - listitem:\n      - article \"Author 7\":\n        - heading \"Author 7\" [level=3]:\n          - link \"Author 7\":\n            - /url: /people/a7_54efed\n        - paragraph:\n          - text: \"@a7_54efed\"\n          - link \"14 h ago\":\n            - /url: /posts/69791e2c-a31c-4551-993a-a8a84b29918b\n            - time: 14 h ago\n        - paragraph: Session 0 done\n        - paragraph: Session\n        - paragraph: Run 0\n        - paragraph: LiftMon 7 Dec\n        - button \"Like. 0 likes\"\n        - link \"Comment\":\n          - /url: /posts/69791e2c-a31c-4551-993a-a8a84b29918b#comments\n    - listitem:\n      - article \"Author 7\":\n        - heading \"Author 7\" [level=3]:\n          - link \"Author 7\":\n            - /url: /people/a7_54efed\n        - paragraph:\n          - text: \"@a7_54efed\"\n          - link \"15 h ago\":\n            - /url: /posts/6ef4b32a-1b7f-4086-b47e-c5d6bca07ff7\n            - time: 15 h ago\n        - paragraph: Session 1 done\n        - paragraph: Session\n        - paragraph: Run 1\n        - paragraph: LiftSun 6 Dec\n        - button \"Like. 0 likes\"\n        - link \"Comment\":\n          - /url: /posts/6ef4b32a-1b7f-4086-b47e-c5d6bca07ff7#comments\n    - listitem:\n      - article \"Author 8\":\n        - heading \"Author 8\" [level=3]:\n          - link \"Author 8\":\n            - /url: /people/a8_b95a3f\n        - paragraph:\n          - text: \"@a8_b95a3f\"\n          - link \"16 h ago\":\n            - /url: /posts/1d53083e-76d8-45dd-a107-4a307fadff57\n            - time: 16 h ago\n        - paragraph: Session 0 done\n        - paragraph: Session\n        - paragraph: Run 0\n        - paragraph: LiftMon 7 Dec\n        - button \"Like. 0 likes\"\n        - link \"Comment\":\n          - /url: /posts/1d53083e-76d8-45dd-a107-4a307fadff57#comments\n    - listitem:\n      - article \"Author 8\":\n        - heading \"Author 8\" [level=3]:\n          - link \"Author 8\":\n            - /url: /people/a8_b95a3f\n        - paragraph:\n          - text: \"@a8_b95a3f\"\n          - link \"17 h ago\":\n            - /url: /posts/e19b10ac-d7f9-4d5c-9f5b-09c46d7d424c\n            - time: 17 h ago\n        - paragraph: Session 1 done\n        - paragraph: Session\n        - paragraph: Run 1\n        - paragraph: LiftSun 6 Dec\n        - button \"Like. 0 likes\"\n        - link \"Comment\":\n          - /url: /posts/e19b10ac-d7f9-4d5c-9f5b-09c46d7d424c#comments\n    - listitem:\n      - article \"Author 9\":\n        - heading \"Author 9\" [level=3]:\n          - link \"Author 9\":\n            - /url: /people/a9_2483cd\n        - paragraph:\n          - text: \"@a9_2483cd\"\n          - link \"18 h ago\":\n            - /url: /posts/41904c9c-0f1f-4eda-999f-b32a0f3e549e\n            - time: 18 h ago\n        - paragraph: Session 0 done\n        - paragraph: Session\n        - paragraph: Run 0\n        - paragraph: LiftMon 7 Dec\n        - button \"Like. 0 likes\"\n        - link \"Comment\":\n          - /url: /posts/41904c9c-0f1f-4eda-999f-b32a0f3e549e#comments\n    - listitem:\n      - article \"Author 9\":\n        - heading \"Author 9\" [level=3]:\n          - link \"Author 9\":\n            - /url: /people/a9_2483cd\n        - paragraph:\n          - text: \"@a9_2483cd\"\n          - link \"19 h ago\":\n            - /url: /posts/e6de301b-3214-437d-9c57-33f7701f3eb3\n            - time: 19 h ago\n        - paragraph: Session 1 done\n        - paragraph: Session\n        - paragraph: Run 1\n        - paragraph: LiftSun 6 Dec\n        - button \"Like. 0 likes\"\n        - link \"Comment\":\n          - /url: /posts/e6de301b-3214-437d-9c57-33f7701f3eb3#comments\n  - navigation \"More posts\":\n    - link \"Older posts\":\n      - /url: /feed?before=MjAyNi0xMi0wN1QwMTowOTo1NC44MzYrMDA6MDB8ZTZkZTMwMWItMzIxNC00MzdkLTljNTctMzNmNzcwMWYzZWIz"
+    },
+    {
+      "name": "player",
+      "runs": [
+        {
+          "ttfbMs": 58.72,
+          "totalMs": 63.045,
+          "navigationMs": 63.40000009536743,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 2879
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 1944
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 66038
+            }
+          ]
+        },
+        {
+          "ttfbMs": 87.961,
+          "totalMs": 90.982,
+          "navigationMs": 91.19999980926514,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 2879
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 1944
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 66038
+            }
+          ]
+        },
+        {
+          "ttfbMs": 111.563,
+          "totalMs": 114.295,
+          "navigationMs": 114.7999997138977,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 2879
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 1944
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 66038
+            }
+          ]
+        },
+        {
+          "ttfbMs": 119.788,
+          "totalMs": 122.595,
+          "navigationMs": 123,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 2879
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 66038
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 1944
+            }
+          ]
+        },
+        {
+          "ttfbMs": 95.04,
+          "totalMs": 97.295,
+          "navigationMs": 97.7999997138977,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 2879
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 1944
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 66038
+            }
+          ]
+        },
+        {
+          "ttfbMs": 107.129,
+          "totalMs": 109.581,
+          "navigationMs": 110,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 2879
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 1944
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 66038
+            }
+          ]
+        },
+        {
+          "ttfbMs": 102.447,
+          "totalMs": 104.904,
+          "navigationMs": 105.40000009536743,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 2879
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 66038
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 1944
+            }
+          ]
+        },
+        {
+          "ttfbMs": 80.897,
+          "totalMs": 85.252,
+          "navigationMs": 86.80000019073486,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 2879
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 1944
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 66038
+            }
+          ]
+        },
+        {
+          "ttfbMs": 100.296,
+          "totalMs": 108.931,
+          "navigationMs": 109.2999997138977,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "HEAD",
+              "endpoint": "/rest/v1/follows",
+              "status": 200,
+              "bytes": 0
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/scheduled_sessions",
+              "status": 200,
+              "bytes": 2879
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 66038
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 1944
+            }
+          ]
+        }
+      ],
+      "output": "- main:\n  - paragraph\n  - link \"Leave the workout. Your progress is kept.\":\n    - /url: /session/113acd87-1b39-4603-a5e9-ba793995606f\n  - paragraph: Upper body\n  - paragraph: 1:57 Saved\n  - button \"All exercises and workout options\"\n  - list \"Exercises\":\n    - listitem:\n      - 'button \"Bench Press: 0 of 4 sets, current\"'\n    - listitem:\n      - 'button \"Back Squat: 0 of 4 sets\"'\n    - listitem:\n      - 'button \"Romanian Deadlift: 0 of 4 sets\"'\n    - listitem:\n      - 'button \"Overhead Press: 0 of 4 sets\"'\n    - listitem:\n      - 'button \"Barbell Row: 0 of 4 sets\"'\n    - listitem:\n      - 'button \"Pull-up: 0 of 4 sets\"'\n  - region \"Bench Press\":\n    - paragraph: Exercise 1 of 6\n    - heading \"Bench Press\" [level=1]\n    - text: 3 × 5 RPE 7–8 Rest 90 sec\n    - paragraph: Last time 80 kg × 5, 5, 5, 5\n    - paragraph: Keep the bar path over mid-foot; pause briefly at the bottom of each rep. Keep the bar path over mid-foot; pause briefly at the bottom of each rep.\n    - paragraph: Set 1 of 4\n    - paragraph: Target 5\n    - text: Weight(kg)\n    - button \"Less weight\"\n    - textbox \"Weight(kg)\":\n      - /placeholder: –\n      - text: \"80\"\n    - button \"More weight\"\n    - text: Reps\n    - button \"Less reps\"\n    - textbox \"Reps\":\n      - /placeholder: –\n      - text: \"5\"\n    - button \"More reps\"\n    - button \"Log set\"\n    - button \"Set 2, not done yet. Edit\": 80 kg × 5\n    - button \"Set 3, not done yet. Edit\": 80 kg × 5\n    - button \"Set 4, not done yet. Edit\": 80 kg × 5\n    - button \"Add set\"\n  - navigation \"Workout steps\":\n    - button \"Previous exercise\" [disabled]\n    - button \"Next · Back Squat\""
+    },
+    {
+      "name": "save",
+      "runs": [
+        {
+          "ttfbMs": 134.138,
+          "totalMs": 136.671,
+          "navigationMs": 136.671,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 1683
+            },
+            {
+              "method": "POST",
+              "endpoint": "/rest/v1/rpc/save_workout",
+              "status": 200,
+              "bytes": 2086
+            }
+          ]
+        },
+        {
+          "ttfbMs": 104.217,
+          "totalMs": 106.246,
+          "navigationMs": 106.246,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 1677
+            },
+            {
+              "method": "POST",
+              "endpoint": "/rest/v1/rpc/save_workout",
+              "status": 200,
+              "bytes": 2082
+            }
+          ]
+        },
+        {
+          "ttfbMs": 40.456,
+          "totalMs": 41.445,
+          "navigationMs": 41.445,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 1673
+            },
+            {
+              "method": "POST",
+              "endpoint": "/rest/v1/rpc/save_workout",
+              "status": 200,
+              "bytes": 2076
+            }
+          ]
+        },
+        {
+          "ttfbMs": 103.439,
+          "totalMs": 106.747,
+          "navigationMs": 106.747,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 1667
+            },
+            {
+              "method": "POST",
+              "endpoint": "/rest/v1/rpc/save_workout",
+              "status": 200,
+              "bytes": 2072
+            }
+          ]
+        },
+        {
+          "ttfbMs": 105.777,
+          "totalMs": 111.564,
+          "navigationMs": 111.564,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 1663
+            },
+            {
+              "method": "POST",
+              "endpoint": "/rest/v1/rpc/save_workout",
+              "status": 200,
+              "bytes": 2066
+            }
+          ]
+        },
+        {
+          "ttfbMs": 101.508,
+          "totalMs": 103.645,
+          "navigationMs": 103.645,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 1657
+            },
+            {
+              "method": "POST",
+              "endpoint": "/rest/v1/rpc/save_workout",
+              "status": 200,
+              "bytes": 2062
+            }
+          ]
+        },
+        {
+          "ttfbMs": 47.935,
+          "totalMs": 48.75,
+          "navigationMs": 48.75,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 1653
+            },
+            {
+              "method": "POST",
+              "endpoint": "/rest/v1/rpc/save_workout",
+              "status": 200,
+              "bytes": 2056
+            }
+          ]
+        },
+        {
+          "ttfbMs": 74.693,
+          "totalMs": 78.261,
+          "navigationMs": 78.261,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 1647
+            },
+            {
+              "method": "POST",
+              "endpoint": "/rest/v1/rpc/save_workout",
+              "status": 200,
+              "bytes": 2052
+            }
+          ]
+        },
+        {
+          "ttfbMs": 68.269,
+          "totalMs": 71.274,
+          "navigationMs": 71.274,
+          "requests": [
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/profiles",
+              "status": 200,
+              "bytes": 97
+            },
+            {
+              "method": "GET",
+              "endpoint": "/rest/v1/workout_logs",
+              "status": 200,
+              "bytes": 1643
+            },
+            {
+              "method": "POST",
+              "endpoint": "/rest/v1/rpc/save_workout",
+              "status": 200,
+              "bytes": 2046
+            }
+          ]
+        }
+      ],
+      "output": ""
+    }
+  ]
+}

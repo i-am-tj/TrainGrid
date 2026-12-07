@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calendarDateIn, isValidTimeZone, resolveTimeZone, todayIn } from "./time-zone";
+import { calendarDateIn, isValidTimeZone, resolveTimeZone, todayIn, currentWeekPath, decodeTimeZoneCookie } from "./time-zone";
 
 describe("isValidTimeZone", () => {
   it("accepts IANA zones", () => {
@@ -53,5 +53,22 @@ describe("todayIn", () => {
     // 2026-12-31 (Thursday) in Sydney is already 2027-01-01 (Friday, 2026-W53).
     const newYear = new Date("2026-12-31T14:00:00Z");
     expect(todayIn("Australia/Sydney", newYear)).toMatchObject({ date: "2027-01-01", weekId: "2026-W53", day: 5 });
+  });
+});
+
+describe("currentWeekPath (REC-10)", () => {
+  const today = todayIn("Pacific/Auckland", new Date("2026-12-06T20:00:00Z"));
+
+  it("goes to the member's current week, on today unless a day was asked for", () => {
+    // 09:00 on Monday 7 December 2026 in Auckland.
+    expect(currentWeekPath(today, null)).toBe("/week/2026-W50?day=1");
+    expect(currentWeekPath(today, undefined)).toBe("/week/2026-W50?day=1");
+    expect(currentWeekPath(today, "4")).toBe("/week/2026-W50?day=4");
+  });
+
+  it("reads the time zone cookie as the browser sent it", () => {
+    expect(decodeTimeZoneCookie("Pacific%2FAuckland")).toBe("Pacific/Auckland");
+    expect(decodeTimeZoneCookie(undefined)).toBeUndefined();
+    expect(decodeTimeZoneCookie("%E0%A4%A")).toBeUndefined();
   });
 });

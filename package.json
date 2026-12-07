@@ -32,7 +32,8 @@
     "icons:generate": "node --import tsx scripts/generate-app-icons.ts",
     "release:check": "tsx scripts/release-check.ts",
     "release:gate": "tsx scripts/release-gate.ts",
-    "recovery:markers": "tsx scripts/recovery-markers.ts"
+    "recovery:markers": "tsx scripts/recovery-markers.ts",
+    "measure:journeys": "playwright test --config playwright.measure.config.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

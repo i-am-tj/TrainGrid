@@ -268,6 +268,14 @@ away; a draft whose lock is held belongs to a screen still open, which sends it 
 alone. Where Web Locks are unavailable every draft can be taken over, and the version check still
 makes the second write ask.
 
+### Planner reads
+
+The Planner link is `/week/current`. The proxy redirects it to the member's week and day (from the
+`tg_tz` cookie) before anything renders; the page's own redirect only covers what the proxy did not.
+The planner reads each session's details and snapshot (`listPlannerWeek`), never its notes, routine
+or version. How these were chosen, and how to measure a change like them:
+[JOURNEY_MEASUREMENTS.md](architecture/JOURNEY_MEASUREMENTS.md) (REC-10).
+
 ### Library list
 
 `listLibraryRoutines()` makes **one** request: the member’s visible routines (GLOBAL and their

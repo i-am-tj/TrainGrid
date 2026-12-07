@@ -167,7 +167,8 @@ test.describe("membership check outages", () => {
     const lock = await lockLocalTable("profiles", 12_000);
     test.skip(!lock, "Needs docker access to the local database container");
     await page.goto("/week/current", { timeout: 30_000 });
-    await expect(page).toHaveURL(/\/unavailable\?next=%2Fweek%2Fcurrent$/, { timeout: 20_000 });
+    // The proxy has already turned /week/current into this week (REC-10); that is the page to try again.
+    await expect(page).toHaveURL(/\/unavailable\?next=%2Fweek%2F\d{4}-W\d{2}%3Fday%3D[1-7]$/, { timeout: 20_000 });
     await expect(page.getByRole("heading", { level: 1, name: "Can’t reach TrainGrid right now" })).toBeVisible();
     await expect(page.getByText(/invite-only/)).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Continue with/ })).toHaveCount(0);
@@ -175,7 +176,7 @@ test.describe("membership check outages", () => {
     // Once the database answers again, Try again opens the page asked for.
     await lock!.released;
     await page.getByRole("link", { name: "Try again" }).click();
-    await expect(page).toHaveURL(/\/week\/current$/);
+    await expect(page).toHaveURL(/\/week\/\d{4}-W\d{2}\?day=[1-7]$/);
     await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(/Can’t reach TrainGrid/);
   });
 

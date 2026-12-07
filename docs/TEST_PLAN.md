@@ -133,6 +133,12 @@ after each case. A populated directory stops the capture.
     them, or cancels; another member's, ownerless and unreadable unsynced drafts are never
     discarded; blocked storage never stops a sign-out. In `lib/workouts/draft-retention.test.ts`
     and `e2e/draft-retention.spec.ts`.
+20. **Journey measurements (REC-10)** — `npm run measure:journeys` (after `npm run build`)
+    records each private journey's requests to Supabase, response bytes, latency and output;
+    `scripts/compare-journeys.ts` compares two builds. The planner's thin read gives exactly what
+    the full read did (`tests/integration/planner-read.test.ts`); `/week/current` still lands on
+    the member's own week and day (`e2e/time-zone.spec.ts`, `lib/time-zone.test.ts`). Results:
+    [JOURNEY_MEASUREMENTS.md](architecture/JOURNEY_MEASUREMENTS.md).
 
 Several suites were confirmed able to fail: with RLS disabled, with the admin check removed, and
 against a simulated exposed function, the relevant tests failed.
