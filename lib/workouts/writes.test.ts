@@ -7,6 +7,7 @@ import {
   pickDraft,
   restorePlan,
   sameProgress,
+  saveFailure,
   type Progress,
   type WorkoutDraft,
   type WorkoutWrite,
@@ -162,5 +163,27 @@ describe("restoring a draft", () => {
     expect(pickDraft([saved, savedLater], page)).toBe(savedLater);
     expect(pickDraft([], page)).toBeNull();
     expect([saved, savedLater, unsaved].map((one) => isSettled(one, page))).toEqual([true, true, false]);
+  });
+});
+
+describe("saveFailure (HLD_REVIEW F05)", () => {
+  it("retries only what may go through next time", () => {
+    expect(saveFailure(null)).toBe("retry");
+    expect(saveFailure({ ok: false, reason: "failed" })).toBe("retry");
+  });
+
+  it("stops retrying a write refused for good", () => {
+    for (const reason of ["invalid", "too_large", "not_found"]) {
+      expect(saveFailure({ ok: false, reason })).toBe("rejected");
+    }
+  });
+
+  it("keeps the conflict choice and the unreadable stop", () => {
+    expect(saveFailure({ ok: false, reason: "conflict" })).toBe("conflict");
+    expect(saveFailure({ ok: false, reason: "unreadable" })).toBe("unreadable");
+  });
+
+  it("treats a reason it does not know as temporary", () => {
+    expect(saveFailure({ ok: false, reason: "something_new" })).toBe("retry");
   });
 });

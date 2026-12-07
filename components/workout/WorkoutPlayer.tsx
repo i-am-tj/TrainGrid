@@ -40,10 +40,26 @@ import {
   useNow,
   useWakeLock,
   writePreference,
+  type SaveRejection,
   type SaveState,
 } from "./hooks";
 import { Chip, describeSet, Icon, ProgressSegments, RestTimer, Segmented, SetEditor, SetRow, type SetValues } from "./parts";
 import { WorkoutSummaryView } from "./WorkoutSummary";
+
+/**
+ * What the member is told when TrainGrid refuses their changes for good, and
+ * what to do about it. The sets stay on the phone; nothing is retried until
+ * they change something (REC-05).
+ */
+const REJECTED: Record<SaveRejection, string> = {
+  too_large: "Too much to save in one workout. Remove some sets or exercises and it saves again. Everything you logged stays on this phone meanwhile.",
+  invalid: "TrainGrid can’t save your last change. Change or undo it and it saves again. Everything you logged stays on this phone meanwhile.",
+  not_found: "This workout isn’t on TrainGrid any more: it may have been discarded on another device, so changes here can’t be saved. Everything you logged stays on this phone.",
+};
+
+function isRejection(reason: string | undefined): reason is SaveRejection {
+  return reason === "too_large" || reason === "invalid" || reason === "not_found";
+}
 
 export type WorkoutSessionInfo = {
   id: string;
@@ -394,7 +410,11 @@ export function WorkoutPlayer({
       setProblem(
         result?.reason === "not_found"
           ? "This session no longer exists."
-          : "Couldn’t start the workout. Check your connection and try again.",
+          : result?.reason === "too_large"
+            ? "This session plans more sets than one workout can store. Plan fewer sets or exercises, then start."
+            : result?.reason === "invalid"
+              ? "TrainGrid can’t start this workout as it is planned. Edit the session, then start."
+              : "Couldn’t start the workout. Check your connection and try again.",
       );
       return;
     }
@@ -438,6 +458,11 @@ export function WorkoutPlayer({
       }
       // Nothing was saved over sets TrainGrid can't read; the page shows them instead.
       if (result?.reason === "unreadable") return;
+      // Refused for good: trying again won't help, changing something will.
+      if (isRejection(result?.reason)) {
+        setProblem(REJECTED[result.reason]);
+        return;
+      }
       setProblem("Couldn’t finish just now — no connection? Your sets are saved on this phone. Try again in a moment.");
       return;
     }
@@ -598,6 +623,11 @@ export function WorkoutPlayer({
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
       >
+        {autosave.state === "rejected" && autosave.rejection ? (
+          <p role="alert" data-testid="save-rejected" className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm leading-6 text-amber-900">
+            {REJECTED[autosave.rejection]}
+          </p>
+        ) : null}
         {exercise && entry ? (
           <section key={current} aria-labelledby="exercise-title" className="workout-exercise" data-direction={direction}>
             <p className="ui-eyebrow">
@@ -1042,7 +1072,7 @@ function ConflictDialog({
 }
 
 function SaveBadge({ state }: { state: SaveState }) {
-  if (state === "unreadable") return <span className="font-medium text-amber-700">Not saved</span>;
+  if (state === "unreadable" || state === "rejected") return <span className="font-medium text-amber-700">Not saved</span>;
   if (state === "conflict") return <span className="font-medium text-amber-700">Not saved: changed elsewhere</span>;
   if (state === "offline") return <span className="font-medium text-amber-700">Saved on this phone</span>;
   if (state === "saving") return <span>Saving…</span>;

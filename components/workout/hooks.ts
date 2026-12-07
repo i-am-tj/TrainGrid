@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { finishWorkoutAction, saveWorkoutAction, type WorkoutActionResult } from "@/lib/workouts/actions";
+import {
+  finishWorkoutAction,
+  saveWorkoutAction,
+  type WorkoutActionResult,
+  type WorkoutRejection,
+} from "@/lib/workouts/actions";
 import { type ReadableWorkoutLog } from "@/lib/workouts/model";
 import {
   isSettled,
@@ -7,6 +12,7 @@ import {
   pickDraft,
   restorePlan,
   sameProgress,
+  saveFailure,
   type Progress,
   type WorkoutDraft,
   type WorkoutWrite,
@@ -133,14 +139,25 @@ export function writePreference(key: string, value: string) {
   }
 }
 
-/** unreadable: TrainGrid can't read the stored sets and refuses to save over them; saving has stopped (REC-04). */
-export type SaveState = "idle" | "saving" | "saved" | "offline" | "conflict" | "unreadable";
+/**
+ * offline: not saved yet for a reason that may pass (no signal); it tries again.
+ * rejected: TrainGrid refused the changes for good (`rejection` says why); kept
+ *   on this phone, and not sent again until the member changes something (REC-05).
+ * unreadable: TrainGrid can't read the stored sets and refuses to save over them; saving has stopped (REC-04).
+ */
+export type SaveState = "idle" | "saving" | "saved" | "offline" | "rejected" | "conflict" | "unreadable";
+
+/** Why TrainGrid refused the changes for good. */
+export type SaveRejection = Exclude<WorkoutRejection, "unreadable">;
 
 /**
  * Saves progress twice: at once to this browser, and to TrainGrid a moment
  * after the last change. A failed save (no signal in the gym) leaves the
  * change marked unsaved and tries again when the connection returns, every
- * 15 seconds meanwhile, and whenever the screen is hidden.
+ * 15 seconds meanwhile, and whenever the screen is hidden. A save TrainGrid
+ * refuses for good (too big, invalid, the workout is gone: state "rejected")
+ * is kept here too, but not sent again on its own: sending the same thing
+ * cannot help. The member's next change is sent as usual.
  *
  * Every write names the version it builds on, the log's `updated_at` as this
  * screen last saw it, and has its own id (lib/workouts/writes.ts). One whose
@@ -166,12 +183,15 @@ export function useAutosave({
 }) {
   const [state, setState] = useState<SaveState>("idle");
   const [conflict, setConflict] = useState<ReadableWorkoutLog | null>(null);
+  const [rejection, setRejection] = useState<SaveRejection | null>(null);
   const latest = useRef(progress);
   const base = useRef(version);
   const dirty = useRef(false);
   const blocked = useRef<ReadableWorkoutLog | null>(null);
   // The stored sets can't be read: nothing more is sent.
   const stopped = useRef(false);
+  // These values were refused for good: nothing is sent until they change.
+  const rejected = useRef<SaveRejection | null>(null);
   // The last write TrainGrid has not confirmed or refused.
   const unconfirmed = useRef<WorkoutWrite | null>(null);
   // The write in progress, so only one goes to TrainGrid at a time.
@@ -250,6 +270,13 @@ export function useAutosave({
     setState("conflict");
   }, []);
 
+  /** The member changed something (or chose to send it again): a refused save may be sent. */
+  const allowAgain = useCallback(() => {
+    if (!rejected.current) return;
+    rejected.current = null;
+    setRejection(null);
+  }, []);
+
   const exclusive = useCallback(async <T,>(task: () => Promise<T>): Promise<T> => {
     while (running.current) await running.current.catch(() => undefined);
     const current = task();
@@ -286,13 +313,22 @@ export function useAutosave({
         raise(result.latest);
         return null;
       }
-      if (result?.reason === "unreadable") {
+      const kind = saveFailure(result);
+      if (kind === "unreadable") {
         window.clearTimeout(timer.current);
         stopped.current = true;
         setState("unreadable");
       }
+      if (kind === "rejected") {
+        window.clearTimeout(timer.current);
+        // Not on TrainGrid: the draft keeps them as unsaved.
+        dirty.current = true;
+        rejected.current = result!.reason as SaveRejection;
+        setRejection(rejected.current);
+        setState("rejected");
+      }
       // Refused outright: it did not reach the log, so nothing builds on it.
-      if (result && result.reason !== "failed" && write !== before) {
+      if (kind !== "retry" && write !== before) {
         unconfirmed.current = before;
         rememberWrite();
       }
@@ -304,9 +340,9 @@ export function useAutosave({
   const flush = useCallback(async () => {
     window.clearTimeout(timer.current);
     // A write in progress sends later changes when it ends (see the loop).
-    if (running.current || blocked.current || stopped.current) return;
+    if (running.current || blocked.current || stopped.current || rejected.current) return;
     await exclusive(async () => {
-      while (dirty.current && !blocked.current && !stopped.current) {
+      while (dirty.current && !blocked.current && !stopped.current && !rejected.current) {
         const expected = base.current;
         if (expected === null) return;
         dirty.current = false;
@@ -323,7 +359,8 @@ export function useAutosave({
           continue;
         }
         dirty.current = true;
-        if (!blocked.current && !stopped.current) setState("offline");
+        if (rejected.current) setState("rejected");
+        else if (!blocked.current && !stopped.current) setState("offline");
         return;
       }
     });
@@ -338,9 +375,11 @@ export function useAutosave({
     if (previous.unit === unit && previous.entries === entries && previous.notes === notes) return;
     keep({ unit, entries, notes }, true);
     dirty.current = true;
+    // Something new to send: what was refused may not be refused now.
+    allowAgain();
     window.clearTimeout(timer.current);
     if (!blocked.current) timer.current = window.setTimeout(() => void flush(), 900);
-  }, [enabled, unit, entries, notes, flush, keep]);
+  }, [enabled, unit, entries, notes, flush, keep, allowAgain]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -348,8 +387,9 @@ export function useAutosave({
       if (document.visibilityState === "hidden") void flush();
     };
     const onOnline = () => void flush();
+    // flush() sends nothing that was refused for good (rejected): only temporary failures are retried.
     const retry = window.setInterval(() => {
-      if (dirty.current && !running.current) void flush();
+      if (dirty.current && !running.current && !rejected.current) void flush();
     }, 15_000);
     document.addEventListener("visibilitychange", onHidden);
     window.addEventListener("online", onOnline);
@@ -365,9 +405,10 @@ export function useAutosave({
   /** Marks the current state as needing a save. */
   const markDirty = useCallback(() => {
     dirty.current = true;
+    allowAgain();
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => void flush(), 300);
-  }, [flush]);
+  }, [allowAgain, flush]);
 
   /**
    * Takes over the draft this browser kept for the workout, if any, and
@@ -448,10 +489,11 @@ export function useAutosave({
       blocked.current = null;
       unconfirmed.current = null;
       setConflict(null);
+      allowAgain();
       keep(values, false);
       setState("saved");
     },
-    [keep],
+    [allowAgain, keep],
   );
 
   /** The member keeps this screen's version: it replaces the other one. */
@@ -476,6 +518,8 @@ export function useAutosave({
   const finish = useCallback(
     async (finishedAt: string, name: string | undefined): Promise<WorkoutActionResult<ReadableWorkoutLog> | null> => {
       window.clearTimeout(timer.current);
+      // The member asked: sent even if saving these values was refused (it says again if so).
+      allowAgain();
       return exclusive(async () => {
         const wasDirty = dirty.current;
         for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -516,7 +560,7 @@ export function useAutosave({
         return null;
       });
     },
-    [exclusive, flush, keep, ownKey, sessionId, settle],
+    [allowAgain, exclusive, flush, keep, ownKey, sessionId, settle],
   );
 
   /** Keeps the rest timer with the draft, so a reload or a locked screen keeps it. */
@@ -531,7 +575,7 @@ export function useAutosave({
     [],
   );
 
-  return { state, conflict, flush, restore, adopt, keepMine, finish, rememberRest, hasUnsaved };
+  return { state, conflict, rejection, flush, restore, adopt, keepMine, finish, rememberRest, hasUnsaved };
 }
 
 type WakeLockSentinelLike = { release: () => Promise<void> };

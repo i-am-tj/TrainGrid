@@ -150,6 +150,14 @@ request bodies or user ids. When `TRAINGRID_ALERT_WEBHOOK_URL` is an `https` Sla
 webhook, the same line is posted there, at most once per distinct error per 10 minutes per server
 instance (`lib/observability/alerts.ts`).
 
+Failures a page or action handles itself never reach `onRequestError`, so they get a line of their
+own (`lib/observability/outcomes.ts`): `"event":"operation_outcome"` with the operation
+(`member_check`, `workout.start`, `workout.save`, `workout.finish`, `workout.discard`), the class
+(`denied`, `dependency_failure`, `invalid`, `conflict`), a reason from a fixed list and, at most, a
+PostgreSQL or PostgREST error code. Never a message, an id, a path or anything a member typed.
+Dependency failures are logged as errors, the rest as warnings. They are not posted to the alert
+webhook, and nothing is retried because of them.
+
 For uptime, point a monitor (for example UptimeRobot's free plan) at `/api/health?ready`: it answers
 `200 {"supabase":"ok","schema":"ok"}` when the app can reach Supabase and its database has every
 table, column, function and migration this build needs. It answers `503` when Supabase is unreachable,

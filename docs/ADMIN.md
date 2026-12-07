@@ -85,6 +85,10 @@ email’s Reply-To is the member, so you can answer directly.
 - **Errors**: every server error appears in Vercel → Logs as `"event":"server_error"`, without any
   member data. Set `TRAINGRID_ALERT_WEBHOOK_URL` to a Slack or Discord incoming webhook to be
   alerted, at most once per distinct error per 10 minutes. Details: [SECURITY.md](SECURITY.md#error-reports-and-alerts).
+- **Handled failures**: membership checks and workout saves that fail are logged as
+  `"event":"operation_outcome"` with a class: `denied`, `dependency_failure`, `invalid` or
+  `conflict`. A run of `dependency_failure` lines means members can't use TrainGrid even though
+  pages answer normally (they see "Can’t reach TrainGrid right now").
 
 ## Contact details on the legal pages
 

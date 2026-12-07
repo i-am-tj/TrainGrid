@@ -13,6 +13,13 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   // Checked here as well as in the proxy; RLS restricts the queries again.
   const viewer = await getViewer();
+  // Membership could not be checked: still no data, but a temporary failure, not "unauthorized" (REC-05).
+  if (viewer.status === "unavailable") {
+    return NextResponse.json(
+      { error: "Unavailable" },
+      { status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "30" } },
+    );
+  }
   if (viewer.status !== "member") {
     return NextResponse.json(
       { error: "Unauthorized" },

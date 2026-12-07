@@ -1,14 +1,24 @@
 import "server-only";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isFirstVisit } from "@/lib/auth/first-visit";
+import { membershipFrom, type ProfileRead } from "@/lib/auth/membership";
+import { REQUEST_PATH_HEADER, unavailablePathFor } from "@/lib/auth/routes";
+import { reportOutcome } from "@/lib/observability/outcomes";
 
 export type Viewer =
   | { status: "anonymous" }
   | { status: "not_member"; userId: string; email: string | null }
+  /**
+   * Signed in, but their membership could not be read (the database timed
+   * out or could not be reached). Not a member for any purpose: nothing
+   * private is served. Only what the member is told differs (REC-05, F09).
+   */
+  | { status: "unavailable"; userId: string; email: string | null }
   | {
       status: "member";
       userId: string;
@@ -43,39 +53,72 @@ async function viewerForRequest(): Promise<Viewer> {
   const rawEmail = data.claims.email;
   const email = typeof rawEmail === "string" && rawEmail ? rawEmail : null;
 
-  const profile = await supabase
+  const read = await supabase
     .from("profiles")
     .select("display_name, revoked_at, created_at")
     .eq("id", userId)
-    .maybeSingle();
+    .maybeSingle()
+    .then(
+      (result): ProfileRead => result,
+      (): ProfileRead => ({ data: null, error: { code: null } }),
+    );
 
-  // A revoked member is treated exactly like someone who was never invited.
-  if (profile.error || !profile.data || profile.data.revoked_at) {
+  const membership = membershipFrom(read);
+  if (membership.status === "unavailable") {
+    reportOutcome("member_check", "dependency_failure", { code: membership.code });
+    return { status: "unavailable", userId, email };
+  }
+  if (membership.status === "not_member") {
+    reportOutcome("member_check", "denied", { reason: membership.reason });
     return { status: "not_member", userId, email };
   }
 
-  const displayName = profile.data.display_name;
+  const profile = membership.profile;
+  const displayName = profile.display_name;
   return {
     status: "member",
     userId,
     email,
     displayName: typeof displayName === "string" && displayName ? displayName : null,
-    firstVisit: isFirstVisit(data.claims.amr, profile.data.created_at),
+    firstVisit: isFirstVisit(data.claims.amr, profile.created_at),
   };
 }
 
 export type Member = Extract<Viewer, { status: "member" }>;
 
 /**
- * Returns the current member, or sends the request to /login.
+ * The member's membership could not be checked: TrainGrid can't be reached
+ * right now. Thrown instead of redirecting where the caller handles it itself
+ * (the workout screen's saves, which keep the sets on the phone and retry).
+ */
+export class MembershipUnavailableError extends Error {
+  constructor() {
+    super("TrainGrid can't check your membership right now.");
+    this.name = "MembershipUnavailableError";
+  }
+}
+
+/**
+ * Returns the current member, or sends the request elsewhere:
+ *
+ *   signed out, never invited or revoked  → /login, as always
+ *   membership could not be read          → /unavailable, which says TrainGrid
+ *                                           can't be reached and offers to try
+ *                                           the same page again (or, with
+ *                                           `unavailable: "throw"`,
+ *                                           MembershipUnavailableError)
  *
  * Call this at the top of every private page, server action and data
  * function. The proxy has usually already turned anonymous visitors away,
  * but nothing may rely on that: this is the check that counts, and it also
  * covers signed-in users who are not members.
  */
-export async function requireMember(): Promise<Member> {
+export async function requireMember({ unavailable = "redirect" }: { unavailable?: "redirect" | "throw" } = {}): Promise<Member> {
   const viewer = await getViewer();
+  if (viewer.status === "unavailable") {
+    if (unavailable === "throw") throw new MembershipUnavailableError();
+    redirect(unavailablePathFor((await headers()).get(REQUEST_PATH_HEADER)));
+  }
   if (viewer.status !== "member") redirect("/login");
   return viewer;
 }

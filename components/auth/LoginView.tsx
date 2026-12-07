@@ -6,6 +6,8 @@ import { btnPrimary } from "@/lib/ui";
 export type LoginViewer =
   | { status: "anonymous" }
   | { status: "not_member" }
+  /** Signed in, but membership could not be checked just now (REC-05). */
+  | { status: "unavailable" }
   | { status: "member"; email: string | null; displayName: string | null };
 export type LoginViewProps = {
   configured: boolean;
@@ -66,6 +68,17 @@ export function LoginView({
                 <p className="mt-2 text-sm leading-6 text-stone-600">
                   Please try again later.
                 </p>
+              </div>
+            ) : viewer.status === "unavailable" ? (
+              <div className="rounded-lg border border-line bg-background p-4" data-testid="membership-unavailable">
+                <p className="text-sm font-medium">Can’t reach TrainGrid right now.</p>
+                <p className="mt-2 text-sm leading-6 text-stone-600">
+                  We couldn’t check your account just now. Nothing about your
+                  access has changed. Try again in a moment.
+                </p>
+                <Link href="/home" className={`${btnPrimary} mt-4`}>
+                  Try again
+                </Link>
               </div>
             ) : viewer.status === "not_member" ? (
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">

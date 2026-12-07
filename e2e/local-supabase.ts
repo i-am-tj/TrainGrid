@@ -1,3 +1,5 @@
+import { spawn, spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { isLocalSupabaseOrigin } from "../lib/supabase/local-origin";
 import type { BrowserContext } from "@playwright/test";
 import { createServerClient } from "@supabase/ssr";
@@ -334,4 +336,37 @@ export async function createLocalPostFor(
 export async function revokeLocalMember(userId: string) {
   const { error } = await serviceClient().from("profiles").update({ revoked_at: new Date().toISOString() }).eq("id", userId);
   if (error) throw new Error(`Could not revoke member: ${error.message}`);
+}
+
+/**
+ * Holds an exclusive lock on one table of the LOCAL database for `ms`, through
+ * the database container, so reads of it wait and then fail the way they do
+ * in an outage: the API roles give up after their 8 s lock/statement timeout.
+ * Resolves once the lock is held, or null without docker access.
+ */
+export async function lockLocalTable(table: "profiles", ms: number): Promise<{ released: Promise<void> } | null> {
+  assertLocal();
+  // Only in the same local CLI project the app is actually using.
+  const config = readFileSync("supabase/config.toml", "utf8");
+  const project = /^project_id\s*=\s*"([a-zA-Z0-9_-]+)"/m.exec(config)?.[1];
+  if (!project) throw new Error("Cannot identify the local Supabase project.");
+  const gateway = spawnSync("docker", ["port", `supabase_kong_${project}`, "8000/tcp"], { encoding: "utf8" });
+  if (gateway.status !== 0) return null;
+  const apiPort = new URL(supabaseUrl).port;
+  if (!gateway.stdout.trim().split(/\s+/).some((binding) => binding.endsWith(`:${apiPort}`))) {
+    throw new Error("The configured Supabase API and the Docker project do not match.");
+  }
+  const child = spawn("docker", ["exec", "-i", `supabase_db_${project}`, "psql", "-U", "postgres", "-At", "-f", "-"]);
+  child.stdin.end(
+    `begin;\nlock table public.${table} in access exclusive mode;\nselect 'locked';\nselect pg_sleep(${ms / 1000});\ncommit;\n`,
+  );
+  const released = new Promise<void>((resolve) => child.on("close", () => resolve()));
+  const locked = await new Promise<boolean>((resolve) => {
+    child.stdout.on("data", (chunk: Buffer) => {
+      if (chunk.toString().includes("locked")) resolve(true);
+    });
+    child.on("error", () => resolve(false));
+    child.on("close", () => resolve(false));
+  });
+  return locked ? { released } : null;
 }

@@ -2,9 +2,11 @@ import { z } from "zod";
 import type { Json, Tables } from "@/lib/database.types";
 import {
   EMPTY_ENTRIES,
+  MAX_ENTRIES_BYTES,
   QUICK_WORKOUT_NAMES,
   WEIGHT_UNITS,
   latestPerformances,
+  storedEntriesBytes,
   workoutEntriesSchema,
   workoutProgressSchema,
   type PreviousPerformance,
@@ -64,6 +66,18 @@ export class UnreadableWorkoutError extends Error {
 }
 
 /**
+ * The sets take more room than the database stores for one workout
+ * (MAX_ENTRIES_BYTES, measured as it measures them). Sending them again
+ * cannot help: the member has to remove sets or exercises first.
+ */
+export class WorkoutTooLargeError extends DataError {
+  constructor() {
+    super("invalid", "This workout is too big to save. Remove some sets or exercises.");
+    this.name = "WorkoutTooLargeError";
+  }
+}
+
+/**
  * How a write checks that it is not overwriting somebody else's save.
  *
  *   expectedUpdatedAt  the log's version (`updated_at`) the write builds on
@@ -94,6 +108,23 @@ function writeCheck(raw: WriteCheck) {
     p_after: raw.after === undefined ? [] : validate(afterSchema, raw.after),
   };
 }
+
+/** Refuses sets the database would refuse as too large, measured as it measures them. */
+function checkSize(entries: WorkoutEntries): void {
+  if (storedEntriesBytes(entries) > MAX_ENTRIES_BYTES) throw new WorkoutTooLargeError();
+}
+
+/**
+ * A write the database refused for good: SQLSTATE class 22 (data exception,
+ * such as text jsonb cannot hold) or 23 (a check or other constraint). The
+ * same write would be refused again, so it is invalid, never "try again
+ * later". Anything else (no connection, a timeout, a 5xx) may pass next time.
+ */
+function refusedForGood(error: { code?: string }): boolean {
+  return /^2[23][0-9A-Z]{3}$/.test(error.code ?? "");
+}
+
+const REFUSED = () => new DataError("invalid", "TrainGrid can't store these changes.");
 
 /** What save_workout and finish_workout refuse a stale write with. */
 const STALE_WRITE = "PT409";
@@ -189,6 +220,7 @@ export async function startWorkout(
 ): Promise<WorkoutLog> {
   const id = sessionId(rawSessionId);
   const parsed = validate(workoutProgressSchema, input);
+  checkSize(parsed.entries);
 
   const existing = await getWorkoutLog(db, userId, id);
   if (existing) return existing;
@@ -211,6 +243,7 @@ export async function startWorkout(
     }
     // The policy refuses sessions that are not the member's own.
     if (error.code === "42501") throw NOT_FOUND();
+    if (refusedForGood(error)) throw REFUSED();
     throw new Error("Could not start the workout.");
   }
   return logFromRow(data);
@@ -231,6 +264,7 @@ export async function saveWorkout(
 ): Promise<string> {
   const id = sessionId(rawSessionId);
   const parsed = validate(workoutProgressSchema, input);
+  checkSize(parsed.entries);
   await refuseUnreadable(db, userId, id);
   const { data, error } = await db.rpc("save_workout", {
     p_session_id: id,
@@ -242,6 +276,7 @@ export async function saveWorkout(
   if (error) {
     if (error.code === "P0002") throw NOT_FOUND();
     if (error.code === STALE_WRITE) return conflictOrNotFound(db, userId, id);
+    if (refusedForGood(error)) throw REFUSED();
     throw new Error("Could not save the workout.");
   }
   return data.updated_at;
@@ -276,6 +311,7 @@ export async function finishWorkout(
   const parsed = validate(workoutProgressSchema, input);
   const name = rawName === undefined ? undefined : validate(quickNameSchema, rawName);
   const requested = typeof rawFinishedAt === "string" ? Date.parse(rawFinishedAt) : Number.NaN;
+  checkSize(parsed.entries);
   await refuseUnreadable(db, userId, id);
 
   const { data, error } = await db
@@ -293,6 +329,7 @@ export async function finishWorkout(
   if (error) {
     if (error.code === "P0002") throw NOT_FOUND();
     if (error.code === STALE_WRITE) return conflictOrNotFound(db, userId, id);
+    if (refusedForGood(error)) throw REFUSED();
     throw new Error("Could not finish the workout.");
   }
   if (!data) throw NOT_FOUND();
