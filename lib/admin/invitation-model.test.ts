@@ -82,7 +82,28 @@ describe("invitation email delivery state", () => {
 
   it("is not requested without attempts", () => {
     expect(latestEmailDelivery([], now)).toEqual({ state: "not_requested", at: null, failureCode: null });
-    expect(latestEmailDelivery(null, now).state).toBe("not_requested");
+    expect(latestEmailDelivery(undefined, now).state).toBe("not_requested");
+  });
+
+  it("says the history is unavailable when it couldn't be read, never 'not sent' (REC-08)", () => {
+    const unavailable = latestEmailDelivery(null, now);
+    expect(unavailable.state).toBe("unavailable");
+    expect(emailStatusLabel(unavailable, () => "").label).toBe("Email history unavailable");
+    // Not offered while unknown: an email may have just gone.
+    expect(canEmailInvitation({ accepted_at: null, revoked_at: null }, unavailable)).toBe(false);
+  });
+
+  it("calls a send the provider never answered uncertain, and an answered error failed (REC-08)", () => {
+    for (const code of ["timeout", "interrupted"]) {
+      const summary = latestEmailDelivery([row("failed", "2026-11-17T09:30:00Z", { failure_code: code })], now);
+      expect(summary.state).toBe("uncertain");
+      // It can be sent again: that checks under the same key first.
+      expect(canEmailInvitation({ accepted_at: null, revoked_at: null }, summary)).toBe(true);
+    }
+    for (const code of ["provider_unavailable", "provider_rejected", "provider_auth", "rate_limited"]) {
+      expect(latestEmailDelivery([row("failed", "2026-11-17T09:30:00Z", { failure_code: code })], now).state).toBe("failed");
+    }
+    expect(emailFeedback({ kind: "uncertain" })).toMatchObject({ tone: "warning", message: expect.stringContaining("won’t send it twice") });
   });
 
   it("follows the latest attempt only", () => {
@@ -99,10 +120,10 @@ describe("invitation email delivery state", () => {
       .toMatchObject({ state: "failed", failureCode: "rate_limited" });
   });
 
-  it("shows a stale in-flight attempt as failed, not as sending forever", () => {
+  it("shows a stale in-flight attempt as uncertain, not as sending forever", () => {
     expect(latestEmailDelivery([row("preparing", "2026-11-17T09:59:30Z")], now).state).toBe("preparing");
     expect(latestEmailDelivery([row("preparing", "2026-11-17T09:50:00Z")], now)).toMatchObject({
-      state: "failed",
+      state: "uncertain",
       failureCode: "interrupted",
     });
   });
@@ -123,9 +144,13 @@ describe("invitation email delivery state", () => {
     expect(accepted.label).not.toMatch(/deliver/i);
     expect(emailStatusLabel(latestEmailDelivery([], now), fmt).label).toBe("Email not sent");
     expect(
-      emailStatusLabel(latestEmailDelivery([row("failed", "2026-11-17T09:30:00Z", { failure_code: "timeout" })], now), fmt)
+      emailStatusLabel(latestEmailDelivery([row("failed", "2026-11-17T09:30:00Z", { failure_code: "provider_unavailable" })], now), fmt)
         .label,
     ).toBe("Email failed · 17 Nov 2026, 09:30 · invitation still valid");
+    expect(
+      emailStatusLabel(latestEmailDelivery([row("failed", "2026-11-17T09:30:00Z", { failure_code: "timeout" })], now), fmt)
+        .label,
+    ).toBe("Email may have been sent · 17 Nov 2026, 09:30 · no answer from the provider");
   });
 
   it("gives admin feedback without provider details or delivery claims", () => {

@@ -63,8 +63,32 @@ export type EmailDeliveryRow = {
 /**
  * What is known about the latest email for an invitation. "accepted" means
  * the provider accepted the request; there is deliberately no "delivered".
+ *
+ *   uncertain    the provider never answered (a timeout, a dropped
+ *                connection, a send interrupted midway): it may or may not
+ *                have sent it. Sending again checks under the same key
+ *                (deliverInvitationEmail), so it is never sent twice.
+ *   failed       the provider answered no (or nothing could be sent)
+ *   unavailable  the email history itself could not be read (REC-08)
  */
-export type EmailDeliveryState = "not_requested" | "preparing" | "accepted" | "failed";
+export type EmailDeliveryState = "not_requested" | "preparing" | "accepted" | "uncertain" | "failed" | "unavailable";
+
+/**
+ * Ledger failure codes that mean "no answer from the provider", so the send
+ * may have happened: `timeout` (no answer in time, or the connection failed)
+ * and `interrupted` (the attempt never finished).
+ */
+export const UNCERTAIN_FAILURES: readonly string[] = ["timeout", "interrupted"];
+
+export function isUncertainFailure(code: string | null | undefined): boolean {
+  return code !== null && code !== undefined && UNCERTAIN_FAILURES.includes(code);
+}
+
+/**
+ * How long a send's idempotency key may be reused to check on it. Resend
+ * keeps a key for 24 hours; an hour less leaves room for clocks and delays.
+ */
+export const KEY_REUSE_MS = 23 * 60 * 60 * 1000;
 
 export type EmailDeliverySummary = {
   state: EmailDeliveryState;
@@ -78,12 +102,14 @@ const STALE_PREPARING_MS = 2 * 60 * 1000;
 /**
  * The latest attempt decides the state. An attempt still "preparing" after
  * two minutes was interrupted (the database closes it on the next send), so
- * it is shown as failed rather than as sending forever.
+ * it is shown as uncertain rather than as sending forever. `null` rows mean
+ * the history could not be read: "unavailable", never "not sent".
  */
 export function latestEmailDelivery(
   rows: readonly EmailDeliveryRow[] | null | undefined,
   now: Date = new Date(),
 ): EmailDeliverySummary {
+  if (rows === null) return { state: "unavailable", at: null, failureCode: null };
   const latest = [...(rows ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   if (!latest) return { state: "not_requested", at: null, failureCode: null };
   if (latest.status === "accepted") {
@@ -92,24 +118,33 @@ export function latestEmailDelivery(
   if (latest.status === "preparing") {
     const stale = now.getTime() - new Date(latest.created_at).getTime() > STALE_PREPARING_MS;
     return stale
-      ? { state: "failed", at: latest.created_at, failureCode: "interrupted" }
+      ? { state: "uncertain", at: latest.created_at, failureCode: "interrupted" }
       : { state: "preparing", at: latest.created_at, failureCode: null };
   }
-  return { state: "failed", at: latest.finished_at, failureCode: latest.failure_code };
+  return {
+    state: isUncertainFailure(latest.failure_code) ? "uncertain" : "failed",
+    at: latest.finished_at,
+    failureCode: latest.failure_code,
+  };
 }
 
-/** Only a live invitation that has not been accepted can be emailed. */
+/**
+ * Only a live invitation that has not been accepted can be emailed, and not
+ * while a send is under way or while its history can't be read (it might
+ * show one just sent).
+ */
 export function canEmailInvitation(
   row: Pick<InvitationRow, "accepted_at" | "revoked_at">,
   delivery: EmailDeliverySummary,
 ): boolean {
-  return invitationStatus(row) === "Pending" && delivery.state !== "preparing";
+  return invitationStatus(row) === "Pending" && delivery.state !== "preparing" && delivery.state !== "unavailable";
 }
 
 export type EmailFeedback = { tone: "success" | "warning" | "error"; message: string };
 
 type OutcomeLike =
   | { kind: "accepted" }
+  | { kind: "uncertain" }
   | { kind: "failed"; code: string }
   | { kind: "refused"; reason: string }
   | { kind: "error" }
@@ -126,6 +161,12 @@ export function emailFeedback(outcome: OutcomeLike): EmailFeedback {
         tone: "success",
         message:
           "Email accepted by the email provider. This doesn’t confirm it reached their inbox.",
+      };
+    case "uncertain":
+      return {
+        tone: "warning",
+        message:
+          "The email provider didn’t answer, so it may or may not have sent the email. Sending again checks first and won’t send it twice. The invitation is still valid.",
       };
     case "failed":
       return outcome.code === "rate_limited"
@@ -185,8 +226,12 @@ export function emailStatusLabel(
       return { label: `Email accepted by provider${when}`, tone: "success" };
     case "preparing":
       return { label: "Email sending…", tone: "neutral" };
+    case "uncertain":
+      return { label: `Email may have been sent${when} · no answer from the provider`, tone: "warning" };
     case "failed":
       return { label: `Email failed${when} · invitation still valid`, tone: "warning" };
+    case "unavailable":
+      return { label: "Email history unavailable", tone: "warning" };
     default:
       return { label: "Email not sent", tone: "neutral" };
   }

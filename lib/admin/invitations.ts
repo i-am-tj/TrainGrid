@@ -69,7 +69,7 @@ export async function sendInvitationEmail(rawId: unknown): Promise<SendInvitatio
     loginUrl,
     transport: createResendTransport(config),
   });
-  if (outcome.kind === "failed" || outcome.kind === "error") {
+  if (outcome.kind === "failed" || outcome.kind === "uncertain" || outcome.kind === "error") {
     // Operational signal only: no address, key or provider response.
     console.error("invitation email not sent", { invitationId: id.data, outcome: outcome.kind, code: "code" in outcome ? outcome.code : undefined });
   }

@@ -338,15 +338,9 @@ export async function revokeLocalMember(userId: string) {
   if (error) throw new Error(`Could not revoke member: ${error.message}`);
 }
 
-/**
- * Holds an exclusive lock on one table of the LOCAL database for `ms`, through
- * the database container, so reads of it wait and then fail the way they do
- * in an outage: the API roles give up after their 8 s lock/statement timeout.
- * Resolves once the lock is held, or null without docker access.
- */
-export async function lockLocalTable(table: "profiles", ms: number): Promise<{ released: Promise<void> } | null> {
+/** The local CLI project's database container, checked against the API the app uses; null without docker. */
+function localDbContainer(): string | null {
   assertLocal();
-  // Only in the same local CLI project the app is actually using.
   const config = readFileSync("supabase/config.toml", "utf8");
   const project = /^project_id\s*=\s*"([a-zA-Z0-9_-]+)"/m.exec(config)?.[1];
   if (!project) throw new Error("Cannot identify the local Supabase project.");
@@ -356,7 +350,35 @@ export async function lockLocalTable(table: "profiles", ms: number): Promise<{ r
   if (!gateway.stdout.trim().split(/\s+/).some((binding) => binding.endsWith(`:${apiPort}`))) {
     throw new Error("The configured Supabase API and the Docker project do not match.");
   }
-  const child = spawn("docker", ["exec", "-i", `supabase_db_${project}`, "psql", "-U", "postgres", "-At", "-f", "-"]);
+  return `supabase_db_${project}`;
+}
+
+/**
+ * Runs SQL as postgres on the LOCAL database, through its container. For
+ * tests that need the database to misbehave (and put it right after). False
+ * without docker access.
+ */
+export function runLocalSql(sql: string): boolean {
+  const container = localDbContainer();
+  if (!container) return false;
+  const run = spawnSync("docker", ["exec", "-i", container, "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-At", "-f", "-"], {
+    input: sql,
+    encoding: "utf8",
+  });
+  if (run.status !== 0) throw new Error(`Local SQL failed: ${run.stderr}`);
+  return true;
+}
+
+/**
+ * Holds an exclusive lock on one table of the LOCAL database for `ms`, through
+ * the database container, so reads of it wait and then fail the way they do
+ * in an outage: the API roles give up after their 8 s lock/statement timeout.
+ * Resolves once the lock is held, or null without docker access.
+ */
+export async function lockLocalTable(table: "profiles", ms: number): Promise<{ released: Promise<void> } | null> {
+  const container = localDbContainer();
+  if (!container) return null;
+  const child = spawn("docker", ["exec", "-i", container, "psql", "-U", "postgres", "-At", "-f", "-"]);
   child.stdin.end(
     `begin;\nlock table public.${table} in access exclusive mode;\nselect 'locked';\nselect pg_sleep(${ms / 1000});\ncommit;\n`,
   );

@@ -117,6 +117,16 @@ after each case. A populated directory stops the capture.
     schedules. Editing details or customising a session on an old version is refused and keeps
     the newer one, and the form opens again on it; a form without a version still saves. In
     `tests/integration/scheduling-retry.test.ts` and `e2e/scheduling-retry.spec.ts`.
+18. **Invitation email outcomes (REC-08)** — with a provider that keeps idempotency keys: an
+    accepted send whose answer is lost is uncertain, and the next send reuses its key, so one
+    email is delivered; a send that got no answer is sent once on the next try, same key; an
+    attempt closed as interrupted before its answer is recorded takes the provider's answer; a
+    provider outage is a definite failure and the next send uses a new key; Resend after an
+    accepted send is a new email with a new key; a key over 23 hours old is not reused; an
+    unreadable history is "unavailable", never "not sent", with no send offered. In
+    `tests/integration/mail-outcomes.test.ts`, `lib/admin/invitation-list.test.ts`,
+    `lib/admin/invitation-model.test.ts` and `e2e/mail-outcomes.spec.ts` (the local mock provider
+    drops the answer for a "lost" address and keeps idempotency keys).
 
 Several suites were confirmed able to fail: with RLS disabled, with the admin check removed, and
 against a simulated exposed function, the relevant tests failed.
