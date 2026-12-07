@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Comments } from "@/components/social/Comments";
 import { PostCard } from "@/components/social/PostCard";
 import { Notice } from "@/components/social/parts";
+import { decodeCursor } from "@/lib/data/cursor";
 import { memberData } from "@/lib/data/server";
 import { getOwnSocialProfile, getPost, listComments } from "@/lib/data/social";
 import { socialMetadata } from "@/lib/social/metadata";
@@ -25,10 +26,14 @@ async function PostPageContent({
 }) {
   const { db, userId } = await memberData();
   const { id } = await params;
-  const saved = (await searchParams).saved === "1";
+  const query = await searchParams;
+  const saved = query.saved === "1";
+  // A page of earlier comments, when the member asked for one; otherwise the latest (REC-06).
+  const before = typeof query.before === "string" ? query.before : undefined;
   const post = await getPost(db, id);
   if (!post) notFound();
-  const [comments, own] = await Promise.all([listComments(db, post.id), getOwnSocialProfile(db, userId)]);
+  const [page, own] = await Promise.all([listComments(db, post.id, before), getOwnSocialProfile(db, userId)]);
+  const earlier = decodeCursor(before) !== null;
 
   return (
     <div className="mx-auto w-[min(100%-1.5rem,44rem)] py-5 sm:py-10">
@@ -47,7 +52,10 @@ async function PostPageContent({
         />
         <Comments
           postId={post.id}
-          comments={comments}
+          comments={page.comments}
+          total={post.commentCount}
+          earlierHref={page.earlier ? `/posts/${post.id}?before=${encodeURIComponent(page.earlier)}#comments` : null}
+          latestHref={earlier ? `/posts/${post.id}#comments` : null}
           viewerId={userId}
           postAuthorId={post.author.userId}
           canComment={own !== null}

@@ -102,6 +102,13 @@ after each case. A populated directory stops the capture.
     `lib/workouts/model.test.ts`, `lib/workouts/writes.test.ts`, `lib/auth/membership.test.ts`,
     `lib/auth/routes.test.ts`, `lib/observability/outcomes.test.ts` and
     `e2e/save-failure-classes.spec.ts`.
+16. **Reachable lists (REC-06)** — the admin invitation list pages back from the newest to the
+    very first invitation, each once (ties in `created_at` included), and finds any by part of its
+    address with `%` and `_` taken literally; the oldest member behind 500 newer invitations is
+    found and revoked in the browser. A post's comments show the newest 50 under a count of every
+    visible comment, page back to the first one each once, and a new comment appears at once. In
+    `tests/integration/reachable-lists.test.ts`, `lib/data/cursor.test.ts`,
+    `lib/admin/invitation-model.test.ts` and `e2e/reachable-lists.spec.ts`.
 
 Several suites were confirmed able to fail: with RLS disabled, with the admin check removed, and
 against a simulated exposed function, the relevant tests failed.

@@ -3,12 +3,12 @@ import "server-only";
 import { parseAdminUserIds } from "@/lib/admin/access";
 import { getAdminViewer } from "@/lib/admin/guard";
 import { deliverInvitationEmail, type DeliveryOutcome } from "@/lib/admin/invitation-email";
+import { queryInvitations, type InvitationPage } from "@/lib/admin/invitation-list";
 import {
   invitationEmailSchema,
   invitationIdSchema,
-  type EmailDeliveryRow,
-  type InvitationRow,
 } from "@/lib/admin/invitation-model";
+import type { Cursor } from "@/lib/data/cursor";
 import { readEmailConfig } from "@/lib/email/config";
 import { createResendTransport } from "@/lib/email/resend";
 import { trustedLoginUrl } from "@/lib/site";
@@ -28,41 +28,12 @@ export class NotAdminError extends Error {
 
 export type MutationResult = { ok: true; id?: string } | { ok: false; message: string };
 
-export type InvitationListRow = InvitationRow & { deliveries: EmailDeliveryRow[] };
+export type { InvitationListRow, InvitationPage } from "@/lib/admin/invitation-list";
 
-const COLUMNS = "id, email, created_at, accepted_at, accepted_by, revoked_at";
-const DELIVERY_COLUMNS = "status, failure_code, created_at, finished_at";
-
-/** Invitations, newest first, each with its latest email attempt (one query). */
-export async function listInvitations(): Promise<InvitationListRow[]> {
+/** One page of the admin list (queryInvitations), for admins only. */
+export async function listInvitations(options: { query: string | null; before: Cursor | null }): Promise<InvitationPage> {
   if (!(await getAdminViewer())) throw new NotAdminError();
-
-  const db = createSupabaseAdminClient();
-  const withDeliveries = await db
-    .from("invitations")
-    .select(`${COLUMNS}, invitation_email_deliveries(${DELIVERY_COLUMNS})`)
-    .order("created_at", { ascending: false })
-    .order("created_at", { referencedTable: "invitation_email_deliveries", ascending: false })
-    .limit(1, { referencedTable: "invitation_email_deliveries" })
-    .limit(500);
-
-  if (!withDeliveries.error) {
-    return withDeliveries.data.map(({ invitation_email_deliveries: deliveries, ...row }) => ({
-      ...(row as InvitationRow),
-      deliveries: deliveries ?? [],
-    }));
-  }
-
-  // The delivery log may not exist yet while a release rolls out (the app can
-  // deploy before its migration is applied). Membership management must keep
-  // working, so fall back to the invitations alone.
-  const { data, error } = await db
-    .from("invitations")
-    .select(COLUMNS)
-    .order("created_at", { ascending: false })
-    .limit(500);
-  if (error) throw new Error("Could not load invitations.");
-  return (data ?? []).map((row) => ({ ...(row as InvitationRow), deliveries: [] }));
+  return queryInvitations(createSupabaseAdminClient(), options);
 }
 
 /**

@@ -37,6 +37,10 @@ TrainGrid at their next request and hides everything; **their data is kept**, an
 email again restores it. Admins can’t be revoked from the page. Every revoke asks for confirmation
 in a dialog first.
 
+**All invitations** lists 100 to a page, newest first, revoked ones included. To reach someone
+quickly, type part of their address in **Find an invitation**; otherwise **Older invitations**
+pages back to the very first one. Every invitation can be found and revoked, however many there are.
+
 To delete a member and all their data for good (for example, on request): first **Revoke access**
 here, so their email can’t sign in again, then delete the user in Supabase → Authentication →
 Users. Their profile, routines, sessions and feedback are removed with them; the revoked invitation

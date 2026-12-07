@@ -7,16 +7,30 @@ import { SocialAvatar } from "./SocialAvatar";
  * A post's comments, oldest first, and a box to add one. Each comment can be
  * deleted by whoever wrote it, and by the post's author. The database decides
  * who may read, write and delete; this only offers what it allows.
+ *
+ * `comments` is one page: the latest ones, or (with `latestHref`) a page of
+ * earlier ones. The heading counts every comment the member can see, not the
+ * page (REC-06, HLD_REVIEW F07). New comments are added from the latest page,
+ * where they appear.
  */
 export function Comments({
   postId,
   comments,
+  total,
+  earlierHref,
+  latestHref,
   viewerId,
   postAuthorId,
   canComment,
 }: {
   postId: string;
   comments: CommentView[];
+  /** Every comment on the post the member can see (the post's comment count). */
+  total: number;
+  /** The page before this one, or null when this one starts with the first comment. */
+  earlierHref: string | null;
+  /** Back to the latest comments, when this is a page of earlier ones. */
+  latestHref: string | null;
   viewerId: string;
   postAuthorId: string;
   /** False for members without a social profile. */
@@ -26,8 +40,16 @@ export function Comments({
   return (
     <section id="comments" aria-labelledby="comments-title" className="ui-panel scroll-mt-20 p-4 sm:p-5">
       <h2 id="comments-title" className="text-base font-semibold tracking-tight">
-        Comments <span className="font-normal text-stone-600">({comments.length})</span>
+        Comments <span className="font-normal text-stone-600">({total})</span>
       </h2>
+
+      {earlierHref ? (
+        <p className="mt-2 text-sm">
+          <Link href={earlierHref} className="text-accent underline underline-offset-4">
+            Show earlier comments
+          </Link>
+        </p>
+      ) : null}
 
       {comments.length === 0 ? (
         <p className="mt-2 text-sm text-stone-600">No comments yet. Say something encouraging.</p>
@@ -61,7 +83,13 @@ export function Comments({
       )}
 
       <div className="mt-5 border-t border-line pt-4">
-        {canComment ? (
+        {latestHref ? (
+          <p className="text-sm">
+            <Link href={latestHref} className="text-accent underline underline-offset-4">
+              Back to the latest comments
+            </Link>
+          </p>
+        ) : canComment ? (
           <CommentForm postId={postId} />
         ) : (
           <p className="text-sm text-stone-600">

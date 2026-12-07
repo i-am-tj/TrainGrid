@@ -151,7 +151,8 @@ posts** goes further back.
 **Likes and comments.** Tap the heart on any post you can see to like it (tap again to take it
 back). Open a post (its time, or **Comment**) to read and add comments. You can delete your own
 comments, and any comment on your own posts; comments can’t be edited. Only people who can see a
-post can see its likes and comments.
+post can see its likes and comments. A post shows its latest 50 comments, under the number of all
+the comments you can see; **Show earlier comments** goes further back.
 
 **Leave.** **Social profile → Delete social profile** removes your username, posts and connections.
 Your plan, routines and workouts stay.

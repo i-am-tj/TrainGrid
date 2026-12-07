@@ -92,7 +92,9 @@ the URL (`?before=`), so pages work without JavaScript and never skip or repeat 
 ### 7. Limits
 
 20 posts and 100 new follows per member per 24 hours (triggers), search needs 2-60 characters and
-returns at most 20 rows, connection lists are paged by 50, captions are ≤ 500 characters. The
+returns at most 20 rows, connection lists are paged by 50, a post's comments by 50 (latest first,
+with the same `?before=` cursor as the feed; the heading counts all the comments the reader can
+see), captions are ≤ 500 characters. The
 service role (local seeding, support) is exempt from the post limit and may date a post, but still
 only from the author's own session.
 
