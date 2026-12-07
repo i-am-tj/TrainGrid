@@ -28,12 +28,12 @@ async function PostPageContent({
   const { id } = await params;
   const query = await searchParams;
   const saved = query.saved === "1";
-  // A page of earlier comments, when the member asked for one; otherwise the latest (REC-06).
+  // A page of older comments, when the member asked for one; otherwise the latest (REC-06).
   const before = typeof query.before === "string" ? query.before : undefined;
   const post = await getPost(db, id);
   if (!post) notFound();
   const [page, own] = await Promise.all([listComments(db, post.id, before), getOwnSocialProfile(db, userId)]);
-  const earlier = decodeCursor(before) !== null;
+  const olderPage = decodeCursor(before) !== null;
 
   return (
     <div className="mx-auto w-[min(100%-1.5rem,44rem)] py-5 sm:py-10">
@@ -54,8 +54,8 @@ async function PostPageContent({
           postId={post.id}
           comments={page.comments}
           total={post.commentCount}
-          earlierHref={page.earlier ? `/posts/${post.id}?before=${encodeURIComponent(page.earlier)}#comments` : null}
-          latestHref={earlier ? `/posts/${post.id}#comments` : null}
+          olderHref={page.older ? `/posts/${post.id}?before=${encodeURIComponent(page.older)}#comments` : null}
+          latestHref={olderPage ? `/posts/${post.id}#comments` : null}
           viewerId={userId}
           postAuthorId={post.author.userId}
           canComment={own !== null}

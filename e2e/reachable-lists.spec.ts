@@ -16,8 +16,8 @@ import {
 /**
  * REC-06 (HLD_REVIEW F07): long lists stay reachable. An admin can find and
  * revoke the oldest member behind 500 newer invitations, and a member sees
- * the newest comment on a post with more than 200, under a count of all of
- * them.
+ * the newest comment (at the top) on a post with more than 200, under a count
+ * of all of them.
  */
 
 test.beforeEach(async ({ baseURL }) => {
@@ -114,24 +114,26 @@ test.describe("comments", () => {
     await createLocalSocialProfile(viewer.userId, { username: `view_${uniq()}`, displayName: "Vic Viewer", visibility: "public" });
     await page.goto(`/posts/${postId}`);
     const section = page.locator("#comments");
+    const comment = section.getByTestId("comment");
     await expect(section.getByRole("heading", { name: "Comments (201)" })).toBeVisible();
-    await expect(section.getByTestId("comment").filter({ hasText: /^.*Comment number 201$/ })).toBeVisible();
-    await expect(section.getByTestId("comment").last()).toContainText("Comment number 201");
+    // Newest at the top, older ones below it.
+    await expect(comment.first()).toContainText("Comment number 201");
+    await expect(comment.nth(1)).toContainText("Comment number 200");
 
-    // A new comment shows at the end, and counts.
+    // A new comment goes straight to the top, and counts.
     await page.getByRole("textbox", { name: "Add a comment" }).fill("Comment number 202");
     await page.getByRole("button", { name: "Post comment" }).click();
-    await expect(section.getByTestId("comment").last()).toContainText("Comment number 202");
+    await expect(comment.first()).toContainText("Comment number 202");
     await expect(section.getByRole("heading", { name: "Comments (202)" })).toBeVisible();
 
-    // Earlier comments are a link away, back to the first.
+    // Older comments are a link away at the bottom, down to the first, which ends the list.
     for (let pages = 0; pages < 10; pages += 1) {
-      if (await section.getByTestId("comment").filter({ hasText: /Comment number 1$/ }).count()) break;
-      await follow(section.getByRole("link", { name: "Show earlier comments" }));
+      if (await comment.filter({ hasText: /Comment number 1$/ }).count()) break;
+      await follow(section.getByRole("link", { name: "Show older comments" }));
     }
-    await expect(section.getByTestId("comment").first()).toContainText("Comment number 1");
-    await expect(section.getByRole("link", { name: "Show earlier comments" })).toHaveCount(0);
-    await section.getByRole("link", { name: "Back to the latest comments" }).click();
-    await expect(section.getByTestId("comment").last()).toContainText("Comment number 202");
+    await expect(comment.last()).toContainText(/Comment number 1$/);
+    await expect(section.getByRole("link", { name: "Show older comments" })).toHaveCount(0);
+    await section.getByRole("link", { name: "Back to the newest comments" }).click();
+    await expect(comment.first()).toContainText("Comment number 202");
   });
 });

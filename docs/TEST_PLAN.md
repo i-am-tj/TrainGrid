@@ -105,8 +105,9 @@ after each case. A populated directory stops the capture.
 16. **Reachable lists (REC-06)** — the admin invitation list pages back from the newest to the
     very first invitation, each once (ties in `created_at` included), and finds any by part of its
     address with `%` and `_` taken literally; the oldest member behind 500 newer invitations is
-    found and revoked in the browser. A post's comments show the newest 50 under a count of every
-    visible comment, page back to the first one each once, and a new comment appears at once. In
+    found and revoked in the browser. A post's comments show the newest 50, newest at the top, under a
+    count of every visible comment, page back to the first one (last) each once, and a new comment
+    appears at the top at once. In
     `tests/integration/reachable-lists.test.ts`, `lib/data/cursor.test.ts`,
     `lib/admin/invitation-model.test.ts` and `e2e/reachable-lists.spec.ts`.
 

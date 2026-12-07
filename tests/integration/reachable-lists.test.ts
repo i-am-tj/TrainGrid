@@ -84,7 +84,7 @@ describe.skipIf(!integrationReady)("reachable lists (local Supabase)", () => {
     let reader: TestUser;
     let postId: string;
     const COUNT = COMMENT_PAGE * 4 + 1;
-    /** Every comment, oldest first in the paging order: (created_at, id). */
+    /** Every comment, newest first in the paging order: (created_at, id) descending. */
     let ordered: string[];
 
     beforeAll(async () => {
@@ -101,7 +101,7 @@ describe.skipIf(!integrationReady)("reachable lists (local Supabase)", () => {
         .from("post_comments")
         .insert(at.map((created_at, i) => ({ post_id: postId, author_id: author.id, body: `c${i + 1}`, created_at })) as never);
       if (error) throw new Error(error.message);
-      const all = await service().from("post_comments").select("body").eq("post_id", postId).order("created_at").order("id");
+      const all = await service().from("post_comments").select("body").eq("post_id", postId).order("created_at", { ascending: false }).order("id", { ascending: false });
       ordered = (all.data ?? []).map((row) => row.body);
       expect(ordered).toHaveLength(COUNT);
     });
@@ -109,9 +109,9 @@ describe.skipIf(!integrationReady)("reachable lists (local Supabase)", () => {
     it("shows the newest comment first time, and counts them all", async () => {
       const page = await listComments(reader.db, postId);
       expect(page.comments).toHaveLength(COMMENT_PAGE);
-      // The newest, oldest first within the page.
-      expect(page.comments.map((c) => c.body)).toEqual(ordered.slice(-COMMENT_PAGE));
-      expect([`c${COUNT}`, `c${COUNT - 1}`]).toContain(page.comments.at(-1)?.body);
+      // The newest, newest first: the latest comment is at the top.
+      expect(page.comments.map((c) => c.body)).toEqual(ordered.slice(0, COMMENT_PAGE));
+      expect([`c${COUNT}`, `c${COUNT - 1}`]).toContain(page.comments[0]?.body);
       expect((await getPost(reader.db, postId))?.commentCount).toBe(COUNT);
     });
 
@@ -120,17 +120,18 @@ describe.skipIf(!integrationReady)("reachable lists (local Supabase)", () => {
       let before: string | undefined;
       for (let pages = 0; pages < 10; pages += 1) {
         const page = await listComments(reader.db, postId, before);
-        seen.unshift(...page.comments.map((c) => c.body));
-        if (!page.earlier) break;
-        before = page.earlier;
+        seen.push(...page.comments.map((c) => c.body));
+        if (!page.older) break;
+        before = page.older;
       }
       expect(seen).toEqual(ordered);
+      expect(seen.at(-1)).toBe("c1");
       expect(new Set(seen).size).toBe(COUNT);
     });
 
     it("reads a cursor that is not one of ours as the latest page", async () => {
       const page = await listComments(reader.db, postId, "not-a-cursor");
-      expect(page.comments.map((c) => c.body)).toEqual(ordered.slice(-COMMENT_PAGE));
+      expect(page.comments.map((c) => c.body)).toEqual(ordered.slice(0, COMMENT_PAGE));
     });
   });
 });

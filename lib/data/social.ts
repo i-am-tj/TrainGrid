@@ -510,25 +510,26 @@ export async function unlikePost(db: Db, userId: string, rawPostId: unknown): Pr
   if (error) throw socialFailure(error, "Could not update your like.");
 }
 
-/** How many comments one page of a post shows; earlier ones are a link away (REC-06). */
+/** How many comments one page of a post shows; older ones are a link away (REC-06). */
 export const COMMENT_PAGE = 50;
 
 export type CommentPage = {
-  /** Oldest first: a conversation reads top to bottom. */
+  /** Newest first: the latest comment is at the top, under the box to add one. */
   comments: CommentView[];
-  /** The cursor for the page of comments before these, or null when these reach the first. */
-  earlier: string | null;
+  /** The cursor for the page of older comments, or null when these reach the first. */
+  older: string | null;
 };
 
 /**
- * One page of a post's comments: the latest COMMENT_PAGE, or those just
- * before `before` (a cursor from an earlier page). The newest comment is
- * always on the first page, however many there are (HLD_REVIEW F07), and the
- * paging order (created_at, id) is stable, so none repeats or is skipped.
+ * One page of a post's comments, newest first: the latest COMMENT_PAGE, or
+ * those just older than `before` (a cursor from the page above). The newest
+ * comment is always on the first page, however many there are (HLD_REVIEW
+ * F07), and the paging order (created_at, id) is stable, so none repeats or
+ * is skipped.
  */
 export async function listComments(db: Db, rawPostId: unknown, rawBefore?: unknown): Promise<CommentPage> {
   const postId = idSchema.safeParse(rawPostId);
-  if (!postId.success) return { comments: [], earlier: null };
+  if (!postId.success) return { comments: [], older: null };
   const before = decodeCursor(rawBefore);
   let query = db
     .from("post_comments")
@@ -550,7 +551,7 @@ export async function listComments(db: Db, rawPostId: unknown, rawBefore?: unkno
   const shown = rows.slice(0, COMMENT_PAGE);
   const oldest = shown[shown.length - 1];
   return {
-    comments: shown.reverse().map((row) => ({
+    comments: shown.map((row) => ({
       id: row.id,
       postId: row.post_id,
       body: row.body,
@@ -562,7 +563,7 @@ export async function listComments(db: Db, rawPostId: unknown, rawBefore?: unkno
         avatarUrl: row.author.avatar_url,
       },
     })),
-    earlier: rows.length > COMMENT_PAGE && oldest ? cursorFor(oldest) : null,
+    older: rows.length > COMMENT_PAGE && oldest ? cursorFor(oldest) : null,
   };
 }
 
