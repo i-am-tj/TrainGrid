@@ -91,6 +91,17 @@ after each case. A populated directory stops the capture.
     `tests/integration/reactions-and-quick-workouts.test.ts`, `lib/workouts/model.test.ts`,
     `lib/social/model.test.ts`, `e2e/quick-workout-social.spec.ts` and
     `e2e/quick-start-retry.spec.ts`.
+15. **Failure classes (REC-05)** — the app and the database agree on a workout's size limit to the
+    byte, measured on the same `jsonb` text form, with escapes, multi-byte names and the review's
+    200 × 30 fixture; a write the database refuses for good is invalid, not temporary; a save
+    refused for good (too large, workout gone) keeps the draft, stops automatic retries and says
+    what to do, and the next change saves; a temporary failure is still retried; a membership
+    check that times out shows "Can’t reach TrainGrid right now" (export: 503) and keeps a workout
+    save on the phone, while signed-out visitors and revoked members still go to sign-in; outcome
+    log lines carry no data. In `tests/integration/save-failure-classes.test.ts`,
+    `lib/workouts/model.test.ts`, `lib/workouts/writes.test.ts`, `lib/auth/membership.test.ts`,
+    `lib/auth/routes.test.ts`, `lib/observability/outcomes.test.ts` and
+    `e2e/save-failure-classes.spec.ts`.
 
 Several suites were confirmed able to fail: with RLS disabled, with the admin check removed, and
 against a simulated exposed function, the relevant tests failed.

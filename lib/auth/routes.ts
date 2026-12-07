@@ -1,3 +1,5 @@
+import { safeNextPath } from "./redirect";
+
 /**
  * Which paths can be reached without a session. Pure, no I/O.
  *
@@ -35,4 +37,33 @@ export function loginPathFor(pathname: string, search: string): string {
   const target = `${pathname}${search}`;
   if (target === "/" || target === "") return "/login";
   return `/login?next=${encodeURIComponent(target)}`;
+}
+
+/**
+ * The request header the proxy sets to the path being requested (page or
+ * server action), so a page can send the member back to it. Set on every
+ * request, so a value sent by the browser never reaches a page.
+ */
+export const REQUEST_PATH_HEADER = "x-traingrid-path";
+
+/** The page shown while TrainGrid cannot check membership (REC-05, F09). */
+export const UNAVAILABLE_PATH = "/unavailable";
+
+/**
+ * Where to send a member whose membership could not be checked, remembering
+ * the page to try again. Only a same-site path survives (safeNextPath), and
+ * never the framework's own `_rsc` query parameter.
+ */
+export function unavailablePathFor(requested: string | null): string {
+  if (!requested) return UNAVAILABLE_PATH;
+  let url: URL;
+  try {
+    url = new URL(requested, "http://traingrid.invalid");
+  } catch {
+    return UNAVAILABLE_PATH;
+  }
+  url.searchParams.delete("_rsc");
+  const next = safeNextPath(`${url.pathname}${url.search}`);
+  if (next === UNAVAILABLE_PATH || next.startsWith(`${UNAVAILABLE_PATH}?`)) return UNAVAILABLE_PATH;
+  return `${UNAVAILABLE_PATH}?next=${encodeURIComponent(next)}`;
 }

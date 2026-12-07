@@ -47,6 +47,13 @@ Every private record is protected twice, and neither layer relies on the other.
    membership (`is_member()`). GLOBAL routines are readable by members and writable by no API role.
    `invitations` has no policies at all.
 
+If that membership read itself fails (the database timed out or could not be reached), the visitor
+is still not a member for any purpose, but they are not sent to sign in either: `requireMember()`
+redirects to `/unavailable`, which says TrainGrid can't be reached right now and offers the same
+page again (the proxy passes the path asked for in `x-traingrid-path`). It reads nothing from the
+database. The export answers `503`, and the workout screen's saves count it as a temporary failure
+(below). A missing or revoked profile still goes to `/login`, as before (REC-05, HLD_REVIEW F09).
+
 Membership means “has a `profiles` row that is not revoked”. That row is created only by
 `accept_invitation()`, which takes no arguments, reads the caller’s own confirmed email from Supabase
 Auth, requires it to come from a Google or GitHub identity, and matches it against a live invitation.
@@ -209,6 +216,26 @@ their row lock and update use the caller's own grants under RLS; without the gra
 write. So a member can still change their own log through the Data API without a version. The app
 never does, and a trigger clears `saved_operation` on such a write, so it is never mistaken for the
 operation before it.
+
+A workout's sets may take up at most 200,000 bytes as the database counts them:
+`octet_length(entries::text)`, the `jsonb` text form, with a space after every `,` and `:`. The app
+measures that same form before it writes (`storedEntriesBytes`, `MAX_ENTRIES_BYTES` in
+`lib/workouts/model.ts`) and refuses a larger workout as `too_large` without sending it; the two
+limits agree to the byte (`tests/integration/save-failure-classes.test.ts`). For scale: of 200
+exercises with 30 sets each, 152 fit.
+
+A save that does not go through is one of two kinds (`saveFailure` in `lib/workouts/writes.ts`):
+
+- **Temporary**: no reply, no connection, a timeout, TrainGrid or its database unreachable,
+  membership included. The screen shows "Saved on this phone" and tries again on reconnect, every
+  15 seconds and when the screen is hidden.
+- **Refused for good**: too large, invalid values (including any write the database refuses with
+  SQLSTATE class 22 or 23), or the workout is gone (discarded on another device). Sending it again
+  cannot help, so nothing is retried on its own. The draft stays on the phone, the screen shows
+  "Not saved" with what to do (remove sets, change the last value), and the member's next change is
+  sent as usual. Finish still sends when tapped and says the same thing if it is refused.
+
+Conflicts keep their choice, and a log whose sets can't be read stops saving for good (REC-04).
 
 Each open workout screen keeps its own draft in `localStorage`
 (`traingrid:workout:<session>:<screen>`), so one tab never replaces another's unsaved changes. A

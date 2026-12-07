@@ -218,7 +218,9 @@ Protection is layered, and no layer relies on another:
    remembering the page asked for; a private API route answers `401`. If Supabase is not
    configured for a deployment, private routes are not served at all.
 2. **Pages and server actions**: each calls `requireMember()`, which checks the session again and
-   also turns away signed-in users who are not members.
+   also turns away signed-in users who are not members. If their membership can't be read (the
+   database timed out or is unreachable), nothing private is served either, but the page says
+   TrainGrid can't be reached and offers to try again (`/unavailable`) instead of sign-in.
 3. **Database**: Row Level Security, as described in the ADR.
 
 Vercel preview deployments have no Supabase variables, so they show only the login page with

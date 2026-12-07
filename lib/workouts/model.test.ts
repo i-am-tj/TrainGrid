@@ -25,6 +25,8 @@ import {
   REST_CHOICES,
   trainedMinutes,
   workoutEntriesSchema,
+  MAX_ENTRIES_BYTES,
+  storedEntriesBytes,
 } from "./model";
 
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -321,5 +323,50 @@ describe("isLaterVersion", () => {
     expect(isLaterVersion("2026-11-24T19:24:00.692259+00:00", "2026-11-24T19:24:00.69226+00:00")).toBe(false);
     expect(isLaterVersion("2026-11-24T19:24:01+00:00", "2026-11-24T19:24:00.999999+00:00")).toBe(true);
     expect(isLaterVersion("2026-11-24T19:24:00.5+00:00", "2026-11-24T19:24:00.500000+00:00")).toBe(false);
+  });
+});
+
+describe("storedEntriesBytes (HLD_REVIEW F05)", () => {
+  /** The review's upper-bound fixture: E0–E{n-1}, each with 30 empty-valued sets. */
+  const fixture = (exercises: number): WorkoutEntries => ({
+    version: 1,
+    items: Array.from({ length: exercises }, (_, i) => ({
+      item_id: ID(i),
+      name: `E${i}`,
+      sets: Array.from({ length: 30 }, () => ({ weight: 0, reps: 0, done: false })),
+    })),
+  });
+
+  it("counts what the database counts, not compact JSON", () => {
+    // Both figures measured on the local stack: octet_length(entries::text), and length of the JSON sent.
+    expect(JSON.stringify(fixture(200)).length).toBe(224_713);
+    expect(storedEntriesBytes(fixture(200))).toBe(261_715);
+    // Only 152 of these exercises fit; compact JSON would have suggested 178.
+    expect(storedEntriesBytes(fixture(152))).toBeLessThanOrEqual(MAX_ENTRIES_BYTES);
+    expect(storedEntriesBytes(fixture(153))).toBeGreaterThan(MAX_ENTRIES_BYTES);
+  });
+
+  it("prints escapes and multi-byte characters as PostgreSQL does", () => {
+    // select octet_length('{"version":1,"items":[...]}'::jsonb::text) on the local stack: 224.
+    const entries: WorkoutEntries = {
+      version: 1,
+      items: [
+        {
+          item_id: ID(1),
+          name: 'Dévelop "pé" \\ \u0001\u2028\u007f\t🏋️',
+          sets: [{ weight: 102.5, reps: null, done: true }],
+          mode: "load",
+          rest_seconds: null,
+        },
+      ],
+    };
+    expect(storedEntriesBytes(entries)).toBe(224);
+  });
+
+  it("leaves out fields that are not sent", () => {
+    const without: WorkoutEntries = { version: 1, items: [{ item_id: ID(1), name: "Row", sets: [] }] };
+    const undefinedMode = { version: 1 as const, items: [{ ...without.items[0]!, mode: undefined }] };
+    expect(storedEntriesBytes(undefinedMode)).toBe(storedEntriesBytes(without));
+    expect(storedEntriesBytes(without)).toBe(JSON.stringify(without).length + 8);
   });
 });

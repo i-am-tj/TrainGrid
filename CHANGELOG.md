@@ -40,6 +40,15 @@ in the app at `/whats-new`.
   instead of showing “0 sets” or “Nothing planned”, and the rest of your week still opens. Nothing
   is saved over that record: the workout screen doesn’t open on it, and it stays exactly as stored,
   in your data download, until you choose to discard it.
+- **Saving says when trying again won’t help**: a workout too big to store (TrainGrid now counts
+  exactly as its database does), or one discarded on another device, used to show “Saved on this
+  phone” and try again every 15 seconds for ever. It now says **Not saved** and what to do, such
+  as removing some sets, keeps your sets on the phone, and saves again as soon as you change
+  something. No signal still means “Saved on this phone”, and it keeps trying.
+- **“Can’t reach TrainGrid” instead of “invite-only”**: if TrainGrid can’t check your account for
+  a moment, it now says so and offers **Try again**, instead of sending you to sign in as if you
+  had lost access. A workout you’re logging stays open and keeps your sets on the phone until it
+  can save. Nothing private is shown meanwhile.
 
 ### A complete data download
 
@@ -230,6 +239,12 @@ in the app at `/whats-new`.
 
 ### For maintainers
 
+- **Handled failures are logged**: membership checks and workout start, save, finish and discard
+  log `"event":"operation_outcome"` lines with the operation and a class (`denied`,
+  `dependency_failure`, `invalid`, `conflict`), never member data (docs/SECURITY.md). A database
+  refusal of class 22 or 23 is now reported as invalid instead of a temporary failure. No
+  migration: the 200,000-byte limit on a workout's sets is unchanged; the app now measures it as
+  the database does.
 - **Recovery rehearsal**: docs/RECOVERY.md has the owner restore a Supabase backup of a rehearsal
   project into another one, never production, and record the restore time, the data lost, and
   whether an older build runs on the newer schema. `npm run recovery:markers -- write|verify`

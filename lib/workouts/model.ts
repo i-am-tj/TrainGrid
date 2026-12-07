@@ -64,6 +64,37 @@ export const workoutEntriesSchema = z.object({
   items: z.array(loggedExerciseSchema).max(MAX_LOGGED_ITEMS),
 });
 
+/**
+ * The most a log's sets may take up, exactly as the database counts it:
+ * `octet_length(entries::text) <= 200000` (workout_logs_entries_size).
+ * PostgreSQL prints `jsonb` with a space after every `,` and `:`, so the same
+ * sets take more bytes there than as compact JSON (HLD_REVIEW F05).
+ */
+export const MAX_ENTRIES_BYTES = 200_000;
+
+const utf8 = new TextEncoder();
+
+/** `value` as PostgreSQL prints it as `jsonb` text. Key order differs there (shortest first); length does not. */
+function jsonbText(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map((item) => jsonbText(item === undefined ? null : item)).join(", ")}]`;
+  if (value !== null && typeof value === "object") {
+    const fields = Object.entries(value).filter(([, field]) => field !== undefined);
+    return `{${fields.map(([key, field]) => `${JSON.stringify(key)}: ${jsonbText(field)}`).join(", ")}}`;
+  }
+  // Strings are escaped as PostgreSQL escapes them (\", \\, \b \f \n \r \t, other
+  // control characters as \u00XX, everything else as is). Numbers are the ones
+  // the schema allows (at most 2 decimals, at most 2000), which both print alike.
+  return JSON.stringify(value) ?? "null";
+}
+
+/**
+ * How many bytes the database counts for these sets once stored: the UTF-8
+ * length of their `jsonb` text. Measure what is sent (the parsed entries).
+ */
+export function storedEntriesBytes(entries: WorkoutEntries): number {
+  return utf8.encode(jsonbText(entries)).length;
+}
+
 export type LoggedSet = z.infer<typeof loggedSetSchema>;
 export type LoggedExercise = z.infer<typeof loggedExerciseSchema>;
 export type WorkoutEntries = z.infer<typeof workoutEntriesSchema>;

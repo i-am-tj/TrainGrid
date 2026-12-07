@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { safeNextPath } from "./redirect";
-import { isApiPath, isPublicPath, loginPathFor } from "./routes";
+import { isApiPath, isPublicPath, loginPathFor, unavailablePathFor } from "./routes";
 
 describe("isPublicPath", () => {
   it("allows only the landing page, sign-in, health check, information pages and the manifest", () => {
@@ -66,5 +66,24 @@ describe("loginPathFor", () => {
     expect(login).toBe("/login?next=%2Fweek%2F2026-W46%3Fday%3D4");
     const next = new URL(login, "http://x.invalid").searchParams.get("next");
     expect(safeNextPath(next)).toBe("/week/2026-W46?day=4");
+  });
+});
+
+describe("unavailablePathFor", () => {
+  it("remembers the page to try again", () => {
+    expect(unavailablePathFor("/week/current")).toBe("/unavailable?next=%2Fweek%2Fcurrent");
+    expect(unavailablePathFor("/library?category=running")).toBe("/unavailable?next=%2Flibrary%3Fcategory%3Drunning");
+  });
+
+  it("drops the framework's _rsc parameter", () => {
+    expect(unavailablePathFor("/home?_rsc=1x2y3")).toBe("/unavailable?next=%2Fhome");
+  });
+
+  it("never points anywhere off the site, or back at itself", () => {
+    expect(unavailablePathFor(null)).toBe("/unavailable");
+    expect(unavailablePathFor("")).toBe("/unavailable");
+    expect(unavailablePathFor("//evil.example/x")).toBe("/unavailable?next=%2Fx");
+    expect(unavailablePathFor("https://evil.example/x")).toBe("/unavailable?next=%2Fx");
+    expect(unavailablePathFor("/unavailable?next=%2Fhome")).toBe("/unavailable");
   });
 });

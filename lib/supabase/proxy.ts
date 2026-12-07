@@ -1,14 +1,16 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isApiPath, isPublicPath, loginPathFor } from "@/lib/auth/routes";
+import { REQUEST_PATH_HEADER, isApiPath, isPublicPath, loginPathFor } from "@/lib/auth/routes";
 import { getSupabaseEnv } from "./env";
 
 /**
- * Runs on every request. It does two things:
+ * Runs on every request. It does three things:
  *
  *   1. refreshes the Supabase session and writes rotated auth cookies onto
  *      the response;
- *   2. keeps anonymous visitors away from private routes.
+ *   2. keeps anonymous visitors away from private routes;
+ *   3. tells the page which path was asked for (REQUEST_PATH_HEADER), so a
+ *      page that can't check membership can offer to try it again.
  *
  * This is the outer door only. It checks that there is a valid session, not
  * that the user is a member or may see a particular record: every page,
@@ -21,6 +23,8 @@ import { getSupabaseEnv } from "./env";
 export async function updateSession(request: NextRequest): Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
   const isPublic = isPublicPath(pathname);
+  // Always replaced, so a value sent by the browser never reaches a page.
+  request.headers.set(REQUEST_PATH_HEADER, `${pathname}${search}`);
 
   let env;
   try {

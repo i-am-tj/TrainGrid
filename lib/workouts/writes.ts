@@ -124,3 +124,25 @@ export function restorePlan(draft: WorkoutDraft, log: ReadableWorkoutLog): "igno
   if (draft.base === log.updatedAt || isLaterVersion(draft.base, log.updatedAt)) return "resend";
   return same ? "ignore" : "ask";
 }
+
+/** Refusals that sending the same write again cannot change (lib/workouts/actions.ts). */
+const REFUSED_FOR_GOOD = new Set(["invalid", "too_large", "not_found"]);
+
+/**
+ * What a write that did not go through means for saving (REC-05, F05):
+ *
+ *   retry       temporary (no reply, no connection, TrainGrid unreachable): keep
+ *               it on the phone and try again on reconnect and every 15 seconds
+ *   rejected    refused for good: keep it on the phone and stop trying until
+ *               the member changes something (the change is a new write)
+ *   conflict    saved somewhere else since: the member chooses
+ *   unreadable  the stored sets can't be read: saving stops for good
+ *
+ * An unknown reason counts as temporary, as before.
+ */
+export function saveFailure(result: { ok: false; reason: string } | null): "retry" | "rejected" | "conflict" | "unreadable" {
+  if (!result) return "retry";
+  if (result.reason === "conflict") return "conflict";
+  if (result.reason === "unreadable") return "unreadable";
+  return REFUSED_FOR_GOOD.has(result.reason) ? "rejected" : "retry";
+}
