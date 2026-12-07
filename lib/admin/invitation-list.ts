@@ -13,7 +13,8 @@ import type { Db } from "@/lib/data/model";
  * (lib/admin/invitations.ts listInvitations does both).
  */
 
-export type InvitationListRow = InvitationRow & { deliveries: EmailDeliveryRow[] };
+/** `deliveries` is null when the email history could not be read: unknown, not "none" (REC-08). */
+export type InvitationListRow = InvitationRow & { deliveries: EmailDeliveryRow[] | null };
 
 const COLUMNS = "id, email, created_at, accepted_at, accepted_by, revoked_at";
 const DELIVERY_COLUMNS = "status, failure_code, created_at, finished_at";
@@ -61,14 +62,15 @@ export async function queryInvitations(
       deliveries: deliveries ?? [],
     }));
   } else {
-    // The delivery log may not exist yet while a release rolls out (the app can
-    // deploy before its migration is applied). Membership management must keep
-    // working, so fall back to the invitations alone.
+    // The delivery log could not be read (or does not exist yet while a release
+    // rolls out). Membership management must keep working, so fall back to the
+    // invitations alone, with their email history marked unknown: never shown
+    // as "not sent".
     const { data, error } = await page(
       db.from("invitations").select(COLUMNS).order("created_at", { ascending: false }).order("id", { ascending: false }),
     );
     if (error) throw new Error("Could not load invitations.");
-    rows = (data ?? []).map((row) => ({ ...(row as InvitationRow), deliveries: [] }));
+    rows = (data ?? []).map((row) => ({ ...(row as InvitationRow), deliveries: null }));
   }
 
   const shown = rows.slice(0, INVITATION_PAGE);

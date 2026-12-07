@@ -12,7 +12,16 @@ What the admin sees, and what it means:
 | Email not sent | No send was requested for this invitation. |
 | Email sending… | A send is in flight; a second one is refused. |
 | Email accepted by provider · time | Resend accepted the request. **Not** proof it reached the inbox. |
-| Email failed · time · invitation still valid | The send failed; the invitation is untouched. Retry, or share the link. |
+| Email may have been sent · time · no answer from the provider | Resend never answered (a timeout or a dropped connection), so it may have sent it. **Resend email** checks first: it asks again under the same idempotency key, so Resend returns its first answer instead of sending a second email. |
+| Email failed · time · invitation still valid | Resend answered with an error (an outage, a rejection, a rate limit), so nothing was sent. Retry, or share the link. |
+| Email history unavailable | The send history couldn't be read. Statuses and the send button are hidden until it can; invitations and revoking still work. |
+
+**Reconciling (REC-08).** A send that got no answer is recorded as failed with code `timeout`
+(no answer in time, or the connection failed) or `interrupted` (it never finished). The next send
+for that invitation within 23 hours reuses the idempotency key of the first unanswered attempt,
+with the same email, so Resend sends at most once per key (it keeps keys for 24 hours). After an
+accepted send, **Resend email** is a deliberate new email with a new key. If an attempt was closed
+as interrupted before its answer arrived, the answer is written over that guess.
 
 Rules (enforced in the database by `begin_invitation_email()`): only live, unaccepted invitations
 are emailed, always to the invitation's own stored address; one send at a time per invitation;

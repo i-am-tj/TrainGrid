@@ -25,7 +25,9 @@ listed in `TRAINGRID_ADMIN_USER_IDS` (Vercel → Settings → Environment Variab
 | Email not sent | No send was requested. Use **Send email**, or share the link yourself. |
 | Email sending… | A send is in progress; a second one is refused. |
 | Email accepted by provider · time | Resend accepted it. This is **not** proof it reached the inbox. |
-| Email failed · time · invitation still valid | The send failed; the invitation is untouched. Retry. |
+| Email may have been sent · time · no answer from the provider | The provider never answered. **Resend email** checks first and won’t send it twice. |
+| Email failed · time · invitation still valid | The provider answered with an error; nothing was sent. The invitation is untouched. Retry. |
+| Email history unavailable | The send history couldn’t be read; statuses and sending are hidden until it can. |
 
 Sends are limited by the database: one at a time per invitation, none within a minute of an
 accepted one, at most five per invitation per 24 hours. Email setup: [EMAIL_SETUP.md](EMAIL_SETUP.md).

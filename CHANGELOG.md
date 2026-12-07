@@ -249,6 +249,12 @@ in the app at `/whats-new`.
 
 ### For maintainers
 
+- **Invitation emails: no guessing, no doubles**: if the email provider doesn’t answer, the list
+  now says **Email may have been sent** instead of “Email failed”, and **Resend email** checks
+  with the provider first (same request), so the person never gets the same invitation twice. A
+  send the provider refused still says **Email failed**; one accepted then resent is a deliberate
+  second email. If the send history can’t be read, the list says **Email history unavailable**
+  instead of “Email not sent”, and offers no send until it can.
 - **Every invitation within reach**: **Invitations → All invitations** shows 100 to a page with
   **Older invitations**, and **Find an invitation** searches by part of an address, so a member
   invited before the 500 most recent invitations can still be found and revoked. Paging uses the
