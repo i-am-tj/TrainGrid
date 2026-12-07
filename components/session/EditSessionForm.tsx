@@ -31,6 +31,8 @@ export function EditSessionForm({
         className="ui-panel space-y-5 p-4 sm:p-6"
       >
         <input type="hidden" name="id" value={session.id} />
+        {/* The version this form was opened on: saving over a newer one is refused (REC-07). */}
+        <input type="hidden" name="version" value={session.updatedAt ?? ""} />
 
         <DateField defaultValue={session.date} today={today} />
 

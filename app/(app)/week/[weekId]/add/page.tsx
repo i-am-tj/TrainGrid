@@ -101,6 +101,9 @@ export default async function AddSessionPage({
       </p>
       <div className="mt-6">
         <AddSessionForm
+          // One id per opening of the form: a resend of it is the same request,
+          // opening the form again is a new one (REC-07).
+          requestId={crypto.randomUUID()}
           weekId={rawWeekId}
           routines={routines}
           initialDate={initialDate}

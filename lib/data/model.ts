@@ -48,6 +48,11 @@ export type SnapshotItem = PlannedItem & {
 
 export type ScheduledSessionRecord = {
   id: string;
+  /**
+   * The row's version (`updated_at`) as it was read. An edit form sends it
+   * back, and the edit is refused if the session changed since (REC-07).
+   */
+  updatedAt?: string;
   date: string;
   weekId: string;
   day: IsoDay;

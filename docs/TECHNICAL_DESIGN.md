@@ -184,6 +184,20 @@ replaced in a single transaction. Copying uses the same call: `copyGlobalRoutine
 source with the member’s own client, requires it to be GLOBAL (anything else is “not found”), and
 saves the content without item ids, so the copy gets new ids and a failed copy leaves nothing.
 
+Scheduling has the same retry identity (REC-07). The Add session form carries a `request` id,
+made each time the page is opened, and it becomes the new session's id: the same form sent again
+(a lost reply, the browser resending it) finds the session it already made instead of adding a
+second, provided it carries the same details; with other details it is refused, and another
+member's session is never adopted. Opening the form again, Back included, is a new request, so a
+second session on the same day is a deliberate choice that works as before. A form opened before
+this change sends no id and gets a new session each time.
+
+Editing a session's details and customising its workout each replace the whole of what they edit,
+so each form also carries the version it was opened on (the session's `updated_at`). The update
+applies only to that version (`... eq updated_at`): if the session changed in the meantime (another
+tab or device), nothing is saved and the form opens again on the session as it is now, saying so.
+A form without a version (from before the change) is applied as before.
+
 Workouts follow the same rule. **Start a workout** on Home is one call, `start_quick_workout()`,
 which creates the quick session and its log together. Its session id is the request id the form
 sends, kept in the tab's `sessionStorage` until that workout's screen opens, so a double tap or a

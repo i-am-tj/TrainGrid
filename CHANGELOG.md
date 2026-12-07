@@ -45,6 +45,12 @@ in the app at `/whats-new`.
   phone” and try again every 15 seconds for ever. It now says **Not saved** and what to do, such
   as removing some sets, keeps your sets on the phone, and saves again as soon as you change
   something. No signal still means “Saved on this phone”, and it keeps trying.
+- **No double bookings from a resent form**: if adding a session is sent twice (the connection
+  drops just as you tap **Schedule routine** or **Add session**, and it goes again), you get one
+  session, not two. Adding a second session on the same day on purpose still works.
+- **Edits in two tabs don’t overwrite each other**: if a session was changed in another tab or on
+  another device after you opened its edit form, saving no longer replaces that change. TrainGrid
+  says so and shows the session as it is now, ready for your edit.
 - **Every comment within reach**: a post with more than 200 comments used to show only the first
   200, so a new comment could be saved and not appear. Comments now start with the newest, right
   under the box to add one, and end with the oldest: a post shows the latest 50, **Show older

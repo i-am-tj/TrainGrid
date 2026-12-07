@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { ChangedNotice } from "@/components/session/ChangedNotice";
 import { EditSessionForm } from "@/components/session/EditSessionForm";
 import { memberData } from "@/lib/data/server";
 import { getSession } from "@/lib/data/sessions";
@@ -10,9 +11,10 @@ import { pageMetadata } from "@/lib/page-metadata";
 
 export const metadata = pageMetadata("Edit schedule & details");
 
-export default async function EditSessionPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditSessionPage({ params, searchParams }: PageProps<"/session/[id]/edit">) {
   const { db, userId } = await memberData();
   const { id } = await params;
+  const changed = (await searchParams).changed === "1";
   const session = await getSession(db, userId, id);
   if (!session) notFound();
   const [today, log] = await Promise.all([getRequestToday(), getWorkoutLog(db, userId, session.id)]);
@@ -29,8 +31,10 @@ export default async function EditSessionPage({ params }: { params: Promise<{ id
       <p className="mt-2 text-sm leading-7 text-stone-600">
         Changes the day, time, name or notes of this session only.
       </p>
+      {changed ? <ChangedNotice /> : null}
       <div className="mt-6">
-        <EditSessionForm session={session} deletion={deletion} today={today.date} />
+        {/* Keyed by version: a newer session replaces what the form shows. */}
+        <EditSessionForm key={session.updatedAt} session={session} deletion={deletion} today={today.date} />
       </div>
     </div>
   );
