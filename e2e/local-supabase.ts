@@ -398,3 +398,98 @@ export async function lockLocalTable(table: "profiles", ms: number): Promise<{ r
   });
   return locked ? { released } : null;
 }
+
+/**
+ * The days of a long-history member (REC-11): five training days a week, each
+ * a main session from the bundled routines plus its warm-up.
+ */
+const LONG_HISTORY_WEEK: Array<[main: string, warmUp: string]> = [
+  ["Upper A", "Upper-Body Warm-up"],
+  ["Lower A", "Lower-Body Warm-up"],
+  ["Tempo / Threshold", "Running Warm-up"],
+  ["Upper B", "Upper-Body Warm-up"],
+  ["Lower B", "Lower-Body Warm-up"],
+];
+
+/**
+ * Gives a member `weeks` of finished training before `before` (an ISO date):
+ * LONG_HISTORY_WEEK each week, every exercise of the bundled routine copied
+ * into the session and logged at four sets. Returns how many workouts.
+ */
+export async function seedLongHistory(userId: string, weeks: number, before: string): Promise<number> {
+  const db = serviceClient();
+  const { data: routines, error } = await db
+    .from("routines")
+    .select("name, workout_items(id, name, instruction, rest, target, notes, equipment, video_url, sort_order)")
+    .eq("scope", "GLOBAL");
+  if (error) throw new Error(error.message);
+  const routine = (name: string) => {
+    const found = routines.find((candidate) => candidate.name === name);
+    if (!found) throw new Error(`The bundled routine "${name}" is missing: seed the local database.`);
+    return found;
+  };
+  const start = new Date(`${before}T00:00:00Z`).getTime() - weeks * 7 * 86_400_000;
+  const sessions: Array<Record<string, unknown>> = [];
+  for (let week = 0; week < weeks; week += 1) {
+    LONG_HISTORY_WEEK.forEach(([main, warmUp], day) => {
+      const date = new Date(start + (week * 7 + day) * 86_400_000).toISOString().slice(0, 10);
+      [warmUp, main].forEach((name, index) => {
+        const source = routine(name);
+        sessions.push({
+          user_id: userId,
+          date,
+          start_time: index === 0 ? "06:00" : "06:15",
+          name: source.name,
+          category: name.includes("Run") || name.includes("Tempo") ? "running" : "strength",
+          duration_minutes: index === 0 ? 15 : 60,
+          snapshot: {
+            version: 1,
+            items: [...source.workout_items]
+              .sort((a, b) => a.sort_order - b.sort_order)
+              .map(({ id, name, instruction, rest, target, notes, equipment, video_url }) => ({
+                id: crypto.randomUUID(),
+                source_item_id: id,
+                name,
+                instruction,
+                rest,
+                target,
+                notes,
+                equipment,
+                video_url,
+              })),
+          },
+        });
+      });
+    });
+  }
+  for (let from = 0; from < sessions.length; from += 250) {
+    const { data: rows, error: insertError } = await db
+      .from("scheduled_sessions")
+      .insert(sessions.slice(from, from + 250) as never)
+      .select("id, date, start_time, snapshot");
+    if (insertError) throw new Error(insertError.message);
+    const logs = rows.map((row) => {
+      const started = `${row.date}T${row.start_time}+00:00`;
+      const items = (row.snapshot as { items: Array<{ id: string; name: string }> }).items;
+      return {
+        session_id: row.id,
+        user_id: userId,
+        status: "completed",
+        started_at: started,
+        finished_at: new Date(new Date(started).getTime() + 45 * 60_000).toISOString(),
+        unit: "kg",
+        entries: {
+          version: 1,
+          items: items.map((item) => ({
+            item_id: item.id,
+            name: item.name,
+            sets: Array.from({ length: 4 }, (_, set) => ({ weight: 60 + set * 2.5, reps: 8 - set, done: true })),
+          })),
+        },
+      };
+    });
+    const { error: logError } = await db.from("workout_logs").insert(logs as never);
+    if (logError) throw new Error(logError.message);
+  }
+  return sessions.length;
+}

@@ -139,6 +139,10 @@ after each case. A populated directory stops the capture.
     the full read did (`tests/integration/planner-read.test.ts`); `/week/current` still lands on
     the member's own week and day (`e2e/time-zone.spec.ts`, `lib/time-zone.test.ts`). Results:
     [JOURNEY_MEASUREMENTS.md](architecture/JOURNEY_MEASUREMENTS.md).
+21. **Download size (REC-11)** — two years of a five-day training week (1,040 workouts, 6.8 MB)
+    downloads complete, in the same pretty-printed format, sent chunked with no declared size.
+    In `e2e/export-size.spec.ts`. Limits and results:
+    [EXPORT_CAPACITY.md](architecture/EXPORT_CAPACITY.md).
 
 Several suites were confirmed able to fail: with RLS disabled, with the admin check removed, and
 against a simulated exposed function, the relevant tests failed.
