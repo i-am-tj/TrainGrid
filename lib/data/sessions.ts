@@ -9,6 +9,8 @@ import {
   snapshotFromRoutineItems,
 } from "./mappers";
 import { DataError, type Db, type ScheduledSessionRecord } from "./model";
+import { toPlannerSession } from "./planner";
+import type { PlannerSession } from "@/lib/domain";
 import { readAllPages } from "./paging";
 import { getRoutine } from "./routines";
 import {
@@ -104,6 +106,33 @@ export async function listSessionsForWeek(
 }
 
 /** How many of the caller's sessions fall in each of the given weeks. */
+/**
+ * The fields the planner grid and agenda show (toPlannerSession), for one
+ * week: the session's details and its snapshot, which decides whether its
+ * exercises can be read (REC-04), but not its notes, routine or version
+ * (REC-10: measured, the same page for fewer bytes).
+ */
+const PLANNER_COLUMNS = "id, date, start_time, name, category, duration_minutes, snapshot, workout_logs(status)";
+
+export async function listPlannerWeek(db: Db, userId: string, weekId: string): Promise<PlannerSession[]> {
+  const id = validate(weekIdSchema, weekId);
+  const { start, end } = weekDateRange(id);
+  const rows = await readAllPages((from, to) =>
+    db.from("scheduled_sessions")
+      .select(PLANNER_COLUMNS)
+      .eq("user_id", userId)
+      .gte("date", start)
+      .lte("date", end)
+      .order("date")
+      .order("start_time", { nullsFirst: true })
+      .order("created_at")
+      .order("id")
+      .range(from, to),
+  ).catch(() => { throw new Error("Could not load the week."); });
+  // Only what toPlannerSession reads; the record is never handed out.
+  return rows.map((row) => toPlannerSession(sessionFromRow({ ...row, notes: "", source_routine_id: null })));
+}
+
 export async function countSessionsByWeek(
   db: Db,
   userId: string,

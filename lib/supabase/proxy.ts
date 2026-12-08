@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { REQUEST_PATH_HEADER, isApiPath, isPublicPath, loginPathFor } from "@/lib/auth/routes";
+import { TIME_ZONE_COOKIE, currentWeekPath, decodeTimeZoneCookie, resolveTimeZone, todayIn } from "@/lib/time-zone";
 import { getSupabaseEnv } from "./env";
 
 /**
@@ -67,6 +68,22 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     authenticated = !error && typeof data?.claims?.sub === "string" && data.claims.sub !== "";
   } catch {
     authenticated = false;
+  }
+
+  // The planner link: straight to this week, before anything renders (REC-10).
+  // Rendering /week/current only to redirect cost a second app shell, with its
+  // membership and badge reads, on every visit. Same target as the page's own
+  // redirect (currentWeekPath), which still covers any other way in.
+  if (authenticated && pathname === "/week/current") {
+    const timeZone = resolveTimeZone(
+      decodeTimeZoneCookie(request.cookies.get(TIME_ZONE_COOKIE)?.value),
+      process.env.TRAINGRID_DEFAULT_TIME_ZONE,
+    );
+    const target = new URL(currentWeekPath(todayIn(timeZone), request.nextUrl.searchParams.get("day")), request.nextUrl.origin);
+    const redirected = NextResponse.redirect(target);
+    for (const cookie of response.cookies.getAll()) redirected.cookies.set(cookie);
+    redirected.headers.set("Cache-Control", "no-store");
+    return redirected;
   }
 
   if (isPublic || authenticated) return response;
