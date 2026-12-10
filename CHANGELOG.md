@@ -271,6 +271,10 @@ in the app at `/whats-new`.
   and a save on a production build (requests to Supabase, bytes, latency, output), and
   `scripts/compare-journeys.ts` compares two builds. Method and results:
   docs/architecture/JOURNEY_MEASUREMENTS.md.
+- **Download size checked against the platform**: a long history (two years of a five-day
+  week, 6.8 MB) downloads complete and already goes out as a stream, under Vercel's 4.5 MB limit
+  for whole responses. `e2e/export-size.spec.ts` keeps it so. Whether Vercel counts it as streamed
+  is still to check on a deployment: docs/architecture/EXPORT_CAPACITY.md.
 - **Handled failures are logged**: membership checks and workout start, save, finish and discard
   log `"event":"operation_outcome"` lines with the operation and a class (`denied`,
   `dependency_failure`, `invalid`, `conflict`), never member data (docs/SECURITY.md). A database

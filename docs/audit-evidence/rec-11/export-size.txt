@@ -1,0 +1,12 @@
+REC-11 export size, 9 December 2026, main 2da67ae, local Supabase.
+Test: e2e/export-size.spec.ts (fixture: seedLongHistory, 104 weeks = 1,040 finished workouts).
+Request: GET /api/export with Accept-Encoding: identity.
+
+next dev (playwright.config.ts):
+  passed  1040 workouts, 6820019 bytes in 1058 ms; transfer-encoding chunked, content-length none
+
+next start, production build (playwright.measure.config.ts, the same test):
+  passed  1040 workouts, 6820309 bytes in 510 ms; transfer-encoding chunked, content-length none
+
+Production build, default Accept-Encoding (Next's own gzip):
+  6820059 bytes decoded; content-encoding gzip, transfer-encoding chunked
